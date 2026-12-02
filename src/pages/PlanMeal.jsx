@@ -1,25 +1,31 @@
 /**
- * PlanMeal.jsx — Screen 07 ("07 Planifier un repas.svg")
- * @author Sidi Mohammed (SCRUM-34 Product Owner, SCRUM-16 PlanMeal & Team)
+ * PlanMeal.jsx — Screen 07 ("07 Planifier un repas.svg") + SCRUM-18
+ * @author Sidi Mohammed (SCRUM-34 Product Owner, SCRUM-16, SCRUM-18 Modifier ou retirer un repas planifié)
  * Route: "/plan"
  */
-import { useState, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import { useAuth } from '../context/AuthContext';
 import { useMeals, WEEK_DAYS, EXTRA_AI_DISHES } from '../context/MealsContext';
-import { RefreshIcon, CheckIcon } from '../assets/icons';
+import { RefreshIcon, CheckIcon, TrashIcon } from '../assets/icons';
 import stickerCalendar from '../assets/images/sticker-calendar.png';
 import stickerRobot from '../assets/images/sticker-robot.png';
 import stickerCheck from '../assets/images/sticker-check.png';
 import '../styles/PlanMeal.css';
 
 const PlanMeal = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { meals, weekPlan, getMealById, scheduleMeal } = useMeals();
+  const { profile, logout } = useAuth();
+  const {
+    meals,
+    weekPlan,
+    getMealById,
+    scheduleMeal,
+    removePlannedMeal,
+  } = useMeals();
 
-  const session = JSON.parse(sessionStorage.getItem('repito_session') || '{}');
-  const username = session.username || 'Amina';
+  const username = profile?.displayName || 'Utilisateur';
 
   const initialDay = searchParams.get('day') || 'sam';
   const initialSlot = searchParams.get('slot') || 'lunch';
@@ -34,32 +40,30 @@ const PlanMeal = () => {
   const [selectedMealId, setSelectedMealId] = useState(initialMealId);
   const [savedNotice, setSavedNotice] = useState('');
 
-  const handleLogout = () => {
-    sessionStorage.removeItem('repito_session');
-    navigate('/');
-  };
-
   const allSelectableMeals = useMemo(
     () => [...meals, ...EXTRA_AI_DISHES],
     [meals]
   );
 
-  const selectedMeal =
-    getMealById(selectedMealId) || allSelectableMeals[0];
+  const dayPlan = weekPlan[selectedDay] || { lunch: null, dinner: null };
+  const currentSlotMeal = getMealById(dayPlan[selectedSlot]);
+  const otherSlot = selectedSlot === 'lunch' ? 'dinner' : 'lunch';
+  const otherMeal = getMealById(dayPlan[otherSlot]);
 
+  /* When URL specifies a meal or when switching to a filled slot in Ma semaine */
+  useEffect(() => {
+    const paramMeal = searchParams.get('meal');
+    if (paramMeal) setSelectedMealId(paramMeal);
+  }, [searchParams]);
+
+  const selectedMeal = getMealById(selectedMealId) || allSelectableMeals[0];
   const currentDayObj =
     WEEK_DAYS.find((d) => d.id === selectedDay) || WEEK_DAYS[5];
 
-  /* AI mini-cards matching 07 Planifier un repas.svg */
   const aiProposals = useMemo(() => {
     const ids = ['rechta', 'mtewem', 'lasagnes'];
     return ids.map((id) => getMealById(id)).filter(Boolean);
   }, [getMealById]);
-
-  /* Check if opposite or current slot on that day has an existing dish */
-  const dayPlan = weekPlan[selectedDay] || { lunch: null, dinner: null };
-  const otherSlot = selectedSlot === 'lunch' ? 'dinner' : 'lunch';
-  const otherMeal = getMealById(dayPlan[otherSlot]);
 
   const handleCycleMeal = () => {
     const idx = allSelectableMeals.findIndex((m) => m.id === selectedMeal?.id);
@@ -68,30 +72,43 @@ const PlanMeal = () => {
     setSavedNotice('');
   };
 
-  const handleValidate = () => {
+  const handleValidate = async () => {
     if (!selectedMeal) return;
-    scheduleMeal(selectedDay, selectedSlot, selectedMeal.id);
+    await scheduleMeal(selectedDay, selectedSlot, selectedMeal.id);
     setSavedNotice(
-      `${selectedMeal.name} planifié pour ${currentDayObj.fullLabel} (${
+      `${selectedMeal.name} ${currentSlotMeal ? 'modifié' : 'planifié'} pour ${
+        currentDayObj.fullLabel
+      } (${selectedSlot === 'lunch' ? 'déjeuner' : 'dîner'}) ✓`
+    );
+  };
+
+  /* SCRUM-18: Remove a planned meal from the selected day & slot */
+  const handleRemovePlanned = async () => {
+    if (!currentSlotMeal) return;
+    const removedName = currentSlotMeal.name;
+    await removePlannedMeal(selectedDay, selectedSlot);
+    setSavedNotice(
+      `${removedName} retiré du ${currentDayObj.fullLabel} (${
         selectedSlot === 'lunch' ? 'déjeuner' : 'dîner'
-      }) ✓`
+      }).`
     );
   };
 
   return (
     <div className="plan-page">
-      <Navbar username={username} onLogout={handleLogout} />
+      <Navbar username={username} onLogout={logout} />
 
       <main className="plan-main">
         {/* Left/Center Main Area */}
         <div className="plan-left-area">
-          {/* Header */}
           <div className="plan-header">
             <div>
               <h1 className="plan-title">
                 Planifier un <span>repas</span>
               </h1>
-              <p className="plan-subtitle">Choisissez le jour et le moment.</p>
+              <p className="plan-subtitle">
+                Choisissez le jour et le moment, ou modifiez/retirez un repas prévu.
+              </p>
             </div>
             <img
               src={stickerCalendar}
@@ -101,7 +118,6 @@ const PlanMeal = () => {
             />
           </div>
 
-          {/* Top Grid: Selected Meal Card + Day/Slot Controls */}
           <div className="plan-workspace-grid">
             {/* Selected Meal Orange Card */}
             <article className="plan-meal-card">
@@ -110,7 +126,7 @@ const PlanMeal = () => {
               </div>
 
               <div className="plan-meal-top">
-                <span className="plan-meal-kicker">Le repas</span>
+                <span className="plan-meal-kicker">Le repas sélectionné</span>
                 <h2 className="plan-meal-name">{selectedMeal?.name}</h2>
               </div>
 
@@ -132,7 +148,6 @@ const PlanMeal = () => {
 
             {/* Controls */}
             <div className="plan-controls-col">
-              {/* Step 1: Quel jour ? */}
               <div className="plan-step">
                 <div className="plan-step-heading">
                   <span className="step-badge">1</span>
@@ -162,7 +177,6 @@ const PlanMeal = () => {
                 </div>
               </div>
 
-              {/* Step 2: Quel moment ? */}
               <div className="plan-step">
                 <div className="plan-step-heading">
                   <span className="step-badge">2</span>
@@ -191,6 +205,23 @@ const PlanMeal = () => {
                     Dîner · 20:00
                   </button>
                 </div>
+
+                {/* SCRUM-18: Show current planned meal on this slot + Remove action */}
+                {currentSlotMeal && (
+                  <div className="current-slot-banner">
+                    <span>
+                      Créneau occupé par <strong>{currentSlotMeal.name}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-remove-slot"
+                      onClick={handleRemovePlanned}
+                    >
+                      <TrashIcon size={13} />
+                      <span>Retirer ce repas</span>
+                    </button>
+                  </div>
+                )}
 
                 {otherMeal && (
                   <p className="plan-slot-info">
@@ -238,7 +269,6 @@ const PlanMeal = () => {
             </div>
           </div>
 
-          {/* Bottom Wide Validate Pill */}
           <div className="plan-validate-wrap">
             <button
               type="button"
@@ -246,7 +276,7 @@ const PlanMeal = () => {
               onClick={handleValidate}
             >
               <span>
-                Valider : {currentDayObj.fullLabel},{' '}
+                {currentSlotMeal ? 'Modifier' : 'Valider'} : {currentDayObj.fullLabel},{' '}
                 {selectedSlot === 'lunch' ? 'déjeuner' : 'dîner'}
               </span>
               <span className="btn-validate-circle" aria-hidden="true">
@@ -292,6 +322,8 @@ const PlanMeal = () => {
                     onClick={() => {
                       setSelectedDay(day.id);
                       setSelectedSlot('lunch');
+                      if (lunchMeal) setSelectedMealId(lunchMeal.id);
+                      setSavedNotice('');
                     }}
                     title={
                       lunchMeal
@@ -315,6 +347,8 @@ const PlanMeal = () => {
                     onClick={() => {
                       setSelectedDay(day.id);
                       setSelectedSlot('dinner');
+                      if (dinnerMeal) setSelectedMealId(dinnerMeal.id);
+                      setSavedNotice('');
                     }}
                     title={
                       dinnerMeal
