@@ -1,10 +1,21 @@
 /**
  * MealsContext.jsx
- * @author Aberrahmane (SCRUM-17 — Consulter le catalogue)
- * Shared React Context holding the meal catalog and weekly meal plan across all pages.
- * Seeded with the exact dishes and week schedule from the Repito Figma SVGs.
+ * @author Aberrahmane (SCRUM-17, SCRUM-21 — Catalogue, Calendrier & Sync Firestore)
+ * Shared React Context synced with Cloud Firestore (collections "meals" and "plans/week")
+ * with instant local state fallback.
  */
 import { createContext, useContext, useState, useEffect } from 'react';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  getDocs,
+  getDoc,
+} from 'firebase/firestore';
+import { db } from '../firebase/config';
 import couscousImg from '../assets/images/couscous.png';
 import chorbaImg from '../assets/images/chorba.png';
 import makroudImg from '../assets/images/makroud.png';
@@ -17,6 +28,18 @@ import lasagnesImg from '../assets/images/lasagnes.png';
 
 const MealsContext = createContext(null);
 
+const IMAGE_MAP = {
+  couscous: couscousImg,
+  chorba: chorbaImg,
+  makroud: makroudImg,
+  rechta: rechtaImg,
+  tajine: tajineImg,
+  mechouia: mechouiaImg,
+  tamina: taminaImg,
+  mtewem: mtewemImg,
+  lasagnes: lasagnesImg,
+};
+
 export const INITIAL_MEALS = [
   {
     id: 'couscous',
@@ -26,6 +49,7 @@ export const INITIAL_MEALS = [
     description:
       'Semoule fine cuite à la vapeur accompagnée de pois chiches, carottes, courgettes et navets.',
     ingredients: ['Semoule', 'Pois chiches', 'Carottes', 'Courgettes'],
+    imageKey: 'couscous',
     image: couscousImg,
     rating: 4.8,
     updatedAt: '3 novembre',
@@ -38,6 +62,7 @@ export const INITIAL_MEALS = [
     description:
       'Soupe traditionnelle parfumée au blé vert concassé, coriandre fraîche et citron.',
     ingredients: ['Frik', 'Tomates', 'Pois chiches', 'Coriandre'],
+    imageKey: 'chorba',
     image: chorbaImg,
     rating: 4.7,
     updatedAt: '1 novembre',
@@ -50,6 +75,7 @@ export const INITIAL_MEALS = [
     description:
       'Losanges de semoule fourrés à la pâte de dattes, dorés et trempés dans le miel.',
     ingredients: ['Semoule', 'Dattes', 'Miel', "Fleur d'oranger"],
+    imageKey: 'makroud',
     image: makroudImg,
     rating: 4.9,
     updatedAt: '29 octobre',
@@ -62,6 +88,7 @@ export const INITIAL_MEALS = [
     description:
       'Nouilles artisanales cuites à la vapeur avec poulet fermier, pois chiches et navets.',
     ingredients: ['Rechta', 'Poulet', 'Navets', 'Pois chiches'],
+    imageKey: 'rechta',
     image: rechtaImg,
     rating: 4.6,
     updatedAt: '4 novembre',
@@ -74,6 +101,7 @@ export const INITIAL_MEALS = [
     description:
       'Poulet mijoté aux olives vertes et citron confit, sauce blanche au safran.',
     ingredients: ['Poulet', 'Olives vertes', 'Citron confit', 'Safran'],
+    imageKey: 'tajine',
     image: tajineImg,
     rating: 4.5,
     updatedAt: '2 novembre',
@@ -86,6 +114,7 @@ export const INITIAL_MEALS = [
     description:
       'Salade fraîche de poivrons et tomates grillés, garnie d’olives, thon et œufs durs.',
     ingredients: ['Poivrons grillés', 'Tomates', 'Thon', 'Olives'],
+    imageKey: 'mechouia',
     image: mechouiaImg,
     rating: 4.6,
     updatedAt: '5 novembre',
@@ -98,6 +127,7 @@ export const INITIAL_MEALS = [
     description:
       'Semoule torréfiée liée au beurre fondu et miel, décorée d’amandes et de cannelle.',
     ingredients: ['Semoule fine', 'Beurre', 'Miel', 'Amandes'],
+    imageKey: 'tamina',
     image: taminaImg,
     rating: 4.8,
     updatedAt: '30 octobre',
@@ -110,6 +140,7 @@ export const INITIAL_MEALS = [
     description:
       'Boulettes de viande tendres mijotées à l’ail, amandes grillées et pois chiches.',
     ingredients: ['Viande hachée', 'Ail', 'Pois chiches', 'Amandes'],
+    imageKey: 'mtewem',
     image: mtewemImg,
     rating: 4.7,
     updatedAt: '6 novembre',
@@ -125,6 +156,7 @@ export const EXTRA_AI_DISHES = [
     description:
       'Couches de pâtes fraîches, sauce bolognaise maison, béchamel onctueuse et fromage gratiné.',
     ingredients: ['Pâtes lasagnes', 'Bœuf haché', 'Tomates', 'Mozzarella'],
+    imageKey: 'lasagnes',
     image: lasagnesImg,
     rating: 4.6,
     updatedAt: '7 novembre',
@@ -141,7 +173,7 @@ export const WEEK_DAYS = [
   { id: 'dim', short: 'Dim', num: 15, fullLabel: 'dimanche 15' },
 ];
 
-const INITIAL_PLAN = {
+export const INITIAL_PLAN = {
   lun: { lunch: 'rechta', dinner: 'chorba' },
   mar: { lunch: 'tajine', dinner: 'rechta' },
   mer: { lunch: 'couscous', dinner: null },
@@ -151,42 +183,81 @@ const INITIAL_PLAN = {
   dim: { lunch: 'tajine', dinner: null },
 };
 
+const hydrateMeal = (data) => ({
+  ...data,
+  image: data.customImage || IMAGE_MAP[data.imageKey] || couscousImg,
+});
+
+const serializeMealForFirestore = (meal) => {
+  const { image, ...rest } = meal;
+  return {
+    ...rest,
+    customImage: image && image.startsWith('data:') ? image : rest.customImage || null,
+  };
+};
+
 export const MealsProvider = ({ children }) => {
-  const [meals, setMeals] = useState(() => {
-    try {
-      const saved = localStorage.getItem('repito_meals_v2');
-      return saved ? JSON.parse(saved) : INITIAL_MEALS;
-    } catch {
-      return INITIAL_MEALS;
-    }
-  });
-
-  const [weekPlan, setWeekPlan] = useState(() => {
-    try {
-      const saved = localStorage.getItem('repito_plan_v2');
-      return saved ? JSON.parse(saved) : INITIAL_PLAN;
-    } catch {
-      return INITIAL_PLAN;
-    }
-  });
+  const [meals, setMeals] = useState(INITIAL_MEALS);
+  const [weekPlan, setWeekPlan] = useState(INITIAL_PLAN);
+  const [synced, setSynced] = useState(false);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('repito_meals_v2', JSON.stringify(meals));
-    } catch {
-      /* ignore quota errors if user uploads a huge base64 image */
-    }
-  }, [meals]);
+    let active = true;
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('repito_plan_v2', JSON.stringify(weekPlan));
-    } catch {
-      /* ignore */
-    }
-  }, [weekPlan]);
+    const seedAndSubscribe = async () => {
+      try {
+        const mealsSnap = await getDocs(collection(db, 'meals'));
+        if (mealsSnap.empty) {
+          await Promise.all(
+            INITIAL_MEALS.map((m) =>
+              setDoc(doc(db, 'meals', m.id), serializeMealForFirestore(m))
+            )
+          );
+        }
 
-  /* Resolve meal object by id (including extra AI suggestions like Lasagnes) */
+        const planRef = doc(db, 'plans', 'week');
+        const planSnap = await getDoc(planRef);
+        if (!planSnap.exists()) {
+          await setDoc(planRef, INITIAL_PLAN);
+        }
+        if (active) setSynced(true);
+      } catch (err) {
+        console.error('Firestore initial seed error:', err);
+      }
+    };
+
+    seedAndSubscribe();
+
+    const unsubMeals = onSnapshot(
+      collection(db, 'meals'),
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const list = snapshot.docs.map((d) =>
+            hydrateMeal({ id: d.id, ...d.data() })
+          );
+          setMeals(list);
+        }
+      },
+      (err) => console.error('Firestore meals snapshot error:', err)
+    );
+
+    const unsubPlan = onSnapshot(
+      doc(db, 'plans', 'week'),
+      (snap) => {
+        if (snap.exists()) {
+          setWeekPlan(snap.data());
+        }
+      },
+      (err) => console.error('Firestore plan snapshot error:', err)
+    );
+
+    return () => {
+      active = false;
+      unsubMeals();
+      unsubPlan();
+    };
+  }, []);
+
   const getMealById = (id) => {
     if (!id) return null;
     return (
@@ -196,38 +267,108 @@ export const MealsProvider = ({ children }) => {
     );
   };
 
-  const addMeal = (mealData) => {
+  const addMeal = async (mealData) => {
+    const id = `meal-${Date.now()}`;
     const newMeal = {
       ...mealData,
-      id: `meal-${Date.now()}`,
+      id,
       rating: 4.5,
       updatedAt: "aujourd'hui",
+      imageKey: 'couscous',
+      customImage:
+        mealData.image && mealData.image.startsWith('data:')
+          ? mealData.image
+          : null,
       image: mealData.image || couscousImg,
     };
     setMeals((prev) => [newMeal, ...prev]);
+    try {
+      await setDoc(doc(db, 'meals', id), serializeMealForFirestore(newMeal));
+    } catch (err) {
+      console.error('Firestore addMeal error:', err);
+    }
     return newMeal;
   };
 
-  const updateMeal = (id, updates) => {
-    setMeals((prev) =>
-      prev.map((m) =>
-        m.id === id ? { ...m, ...updates, updatedAt: "aujourd'hui" } : m
-      )
-    );
+  const updateMeal = async (id, updates) => {
+    const existing = meals.find((m) => m.id === id);
+    const merged = {
+      ...(existing || {}),
+      ...updates,
+      updatedAt: "aujourd'hui",
+      customImage:
+        updates.image && updates.image.startsWith('data:')
+          ? updates.image
+          : existing?.customImage || null,
+    };
+    setMeals((prev) => prev.map((m) => (m.id === id ? hydrateMeal(merged) : m)));
+    try {
+      await updateDoc(doc(db, 'meals', id), serializeMealForFirestore(merged));
+    } catch (err) {
+      console.error('Firestore updateMeal error:', err);
+    }
   };
 
-  const deleteMeal = (id) => {
+  const deleteMeal = async (id) => {
     setMeals((prev) => prev.filter((m) => m.id !== id));
+    try {
+      await deleteDoc(doc(db, 'meals', id));
+    } catch (err) {
+      console.error('Firestore deleteMeal error:', err);
+    }
   };
 
-  const scheduleMeal = (dayId, slot, mealId) => {
-    setWeekPlan((prev) => ({
-      ...prev,
+  const scheduleMeal = async (dayId, slot, mealId) => {
+    const nextPlan = {
+      ...weekPlan,
       [dayId]: {
-        ...(prev[dayId] || { lunch: null, dinner: null }),
+        ...(weekPlan[dayId] || { lunch: null, dinner: null }),
         [slot]: mealId,
       },
-    }));
+    };
+    setWeekPlan(nextPlan);
+    try {
+      await setDoc(doc(db, 'plans', 'week'), nextPlan);
+    } catch (err) {
+      console.error('Firestore scheduleMeal error:', err);
+    }
+  };
+
+  /* SCRUM-18: Remove a planned meal from a specific slot */
+  const removePlannedMeal = async (dayId, slot) => {
+    await scheduleMeal(dayId, slot, null);
+  };
+
+  /* SCRUM-31: Save randomly filled empty slots to Firestore */
+  const applyWeekPlan = async (nextPlan) => {
+    setWeekPlan(nextPlan);
+    try {
+      await setDoc(doc(db, 'plans', 'week'), nextPlan);
+    } catch (err) {
+      console.error('Firestore applyWeekPlan error:', err);
+    }
+  };
+
+  /* SCRUM-50: Admin reset / clear helpers */
+  const resetCatalogToSeed = async () => {
+    setMeals(INITIAL_MEALS);
+    try {
+      await Promise.all(
+        INITIAL_MEALS.map((m) =>
+          setDoc(doc(db, 'meals', m.id), serializeMealForFirestore(m))
+        )
+      );
+    } catch (err) {
+      console.error('Firestore resetCatalog error:', err);
+    }
+  };
+
+  const clearWeekPlan = async () => {
+    const emptyPlan = WEEK_DAYS.reduce((acc, d) => {
+      acc[d.id] = { lunch: null, dinner: null };
+      return acc;
+    }, {});
+    await applyWeekPlan(emptyPlan);
   };
 
   return (
@@ -235,11 +376,16 @@ export const MealsProvider = ({ children }) => {
       value={{
         meals,
         weekPlan,
+        synced,
         getMealById,
         addMeal,
         updateMeal,
         deleteMeal,
         scheduleMeal,
+        removePlannedMeal,
+        applyWeekPlan,
+        resetCatalogToSeed,
+        clearWeekPlan,
       }}
     >
       {children}
