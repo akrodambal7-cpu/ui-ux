@@ -1,7 +1,7 @@
 /**
  * Navbar.jsx
- * @author chaimaa (SCRUM-35 — Scrum Master, Home, Navbar & Card)
- * Floating glassmorphism pill navbar linked to all routes via react-router-dom.
+ * @author chaimaa (SCRUM-35 / SCRUM-47 Scrum Master, Home, Navbar & Admin)
+ * Floating glassmorphism pill navbar linked to all Sprint 1 & Sprint 2 routes.
  */
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -9,9 +9,11 @@ import RepitoLogo from '../assets/RepitoLogo';
 import {
   HomeIcon,
   UtensilsIcon,
+  GridIcon,
   CalendarIcon,
+  ShieldIcon,
   UsersIcon,
-  HelpCircleIcon,
+  UserIcon,
   LogOutIcon,
   MenuIcon,
   XIcon,
@@ -21,17 +23,19 @@ import '../styles/Navbar.css';
 const NAV_ITEMS = [
   { key: 'home', label: 'Accueil', path: '/home', icon: HomeIcon },
   { key: 'meals', label: 'Mes repas', path: '/meals', icon: UtensilsIcon },
-  { key: 'plan', label: 'Ma semaine', path: '/plan', icon: CalendarIcon },
+  { key: 'calendar', label: 'Calendrier', path: '/calendar', icon: GridIcon },
+  { key: 'plan', label: 'Planifier', path: '/plan', icon: CalendarIcon },
+  { key: 'admin', label: 'Admin', path: '/admin', icon: ShieldIcon },
   { key: 'team', label: 'Équipe', path: '/team', icon: UsersIcon },
 ];
 
-const Navbar = ({ username = 'Amina', onLogout }) => {
+const Navbar = ({ username = 'Utilisateur', onLogout }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  const initial = (username?.trim()?.[0] || 'A').toUpperCase();
+  const initial = (username?.trim()?.[0] || 'U').toUpperCase();
 
   const isRouteActive = (path) => {
     if (path === '/meals') return location.pathname.startsWith('/meals');
@@ -41,12 +45,12 @@ const Navbar = ({ username = 'Amina', onLogout }) => {
   const handleGo = (path) => {
     navigate(path);
     setMenuOpen(false);
+    setUserMenuOpen(false);
   };
 
   return (
     <header className="navbar-outer">
       <nav className="navbar-pill" aria-label="Navigation principale">
-        {/* Left: Repito Logo */}
         <button
           type="button"
           className="nav-brand"
@@ -57,7 +61,6 @@ const Navbar = ({ username = 'Amina', onLogout }) => {
           <span className="nav-brand-name">Repito</span>
         </button>
 
-        {/* Center: Navigation Links */}
         <ul className="nav-center-links">
           {NAV_ITEMS.map(({ key, label, path, icon: IconCmp }) => {
             const isActive = isRouteActive(path);
@@ -69,7 +72,7 @@ const Navbar = ({ username = 'Amina', onLogout }) => {
                   onClick={() => handleGo(path)}
                   aria-current={isActive ? 'page' : undefined}
                 >
-                  <IconCmp size={17} />
+                  <IconCmp size={16} />
                   <span>{label}</span>
                 </button>
               </li>
@@ -77,15 +80,16 @@ const Navbar = ({ username = 'Amina', onLogout }) => {
           })}
         </ul>
 
-        {/* Right: Aide glass pill + Gradient Avatar */}
         <div className="nav-right-controls">
           <button
             type="button"
-            className="nav-help-pill"
-            onClick={() => handleGo('/home')}
+            className={`nav-help-pill${
+              location.pathname === '/profile' ? ' active-profile' : ''
+            }`}
+            onClick={() => handleGo('/profile')}
           >
-            <HelpCircleIcon size={17} />
-            <span>Aide</span>
+            <UserIcon size={16} />
+            <span>Profil</span>
           </button>
 
           <div className="nav-avatar-wrap">
@@ -106,6 +110,24 @@ const Navbar = ({ username = 'Amina', onLogout }) => {
                 </div>
                 <button
                   type="button"
+                  className="nav-dropdown-item"
+                  onClick={() => handleGo('/profile')}
+                  role="menuitem"
+                >
+                  <UserIcon size={15} />
+                  <span>Mon profil</span>
+                </button>
+                <button
+                  type="button"
+                  className="nav-dropdown-item"
+                  onClick={() => handleGo('/admin')}
+                  role="menuitem"
+                >
+                  <ShieldIcon size={15} />
+                  <span>Espace Admin</span>
+                </button>
+                <button
+                  type="button"
                   className="nav-dropdown-logout"
                   onClick={onLogout}
                   role="menuitem"
@@ -117,7 +139,6 @@ const Navbar = ({ username = 'Amina', onLogout }) => {
             )}
           </div>
 
-          {/* Mobile Hamburger */}
           <button
             type="button"
             className="nav-hamburger"
@@ -130,7 +151,6 @@ const Navbar = ({ username = 'Amina', onLogout }) => {
         </div>
       </nav>
 
-      {/* Mobile Drawer */}
       {menuOpen && (
         <div className="nav-mobile-drawer" role="menu">
           {NAV_ITEMS.map(({ key, label, path, icon: IconCmp }) => (
@@ -145,6 +165,17 @@ const Navbar = ({ username = 'Amina', onLogout }) => {
               <span>{label}</span>
             </button>
           ))}
+          <button
+            type="button"
+            className={`nav-mobile-item${
+              location.pathname === '/profile' ? ' active' : ''
+            }`}
+            onClick={() => handleGo('/profile')}
+            role="menuitem"
+          >
+            <UserIcon size={18} />
+            <span>Mon profil</span>
+          </button>
           <button
             type="button"
             className="nav-mobile-item"

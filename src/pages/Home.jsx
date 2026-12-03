@@ -1,20 +1,21 @@
 /**
  * Home.jsx — Screen 02 ("02 Accueil.svg")
- * @author chaimaa (SCRUM-35 — Scrum Master, Home, Navbar & Card)
+ * @author chaimaa (SCRUM-35 / SCRUM-47 — Scrum Master, Home, Navbar & Card)
  * Route: "/home"
- * Connected to MealsContext and linked to /meals, /meals/new, /meals/edit/:id, /plan, and /team.
  */
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Card from '../components/Card';
 import Button from '../components/Button';
+import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../context/MealsContext';
 import {
   ArrowUpRightIcon,
   PlusIcon,
   UtensilsIcon,
   CalendarIcon,
+  GridIcon,
   ChevronRightIcon,
 } from '../assets/icons';
 import couscousImg from '../assets/images/couscous.png';
@@ -27,12 +28,11 @@ const AI_IDEA_IDS = ['chorba', 'mechouia', 'mtewem'];
 
 const Home = () => {
   const navigate = useNavigate();
+  const { profile, logout } = useAuth();
   const { weekPlan, getMealById, scheduleMeal } = useMeals();
 
-  const session = JSON.parse(sessionStorage.getItem('repito_session') || '{}');
-  const username = session.username || 'Amina';
+  const username = profile?.displayName || 'Utilisateur';
 
-  /* Wednesday 11 November (today) from shared weekly plan */
   const todayPlan = weekPlan.mer || { lunch: 'couscous', dinner: null };
   const lunchMeal = getMealById(todayPlan.lunch) || getMealById('couscous');
   const dinnerMeal = getMealById(todayPlan.dinner);
@@ -42,21 +42,13 @@ const Home = () => {
     [getMealById]
   );
 
-  const handleLogout = () => {
-    sessionStorage.removeItem('repito_session');
-    navigate('/');
-  };
-
   return (
     <div className="home-page">
-      {/* ── Floating Glass Navbar ── */}
-      <Navbar username={username} onLogout={handleLogout} />
+      <Navbar username={username} onLogout={logout} />
 
-      {/* ── Main Two-Column Content ── */}
       <main className="home-main">
         {/* ══ LEFT COLUMN ═══════════════════════════════════════ */}
         <div className="home-left-col">
-          {/* Greeting */}
           <section className="home-greeting" aria-label="Accueil">
             <h1 className="home-title">
               Qu&apos;est-ce qu&apos;on mange <span>aujourd&apos;hui&nbsp;?</span>
@@ -66,7 +58,6 @@ const Home = () => {
             </p>
           </section>
 
-          {/* Today's Menu Section */}
           <section className="menu-section" aria-label="Le menu d'aujourd'hui">
             <h2 className="home-section-title">Le menu d&apos;aujourd&apos;hui</h2>
 
@@ -168,7 +159,6 @@ const Home = () => {
 
         {/* ══ RIGHT COLUMN ══════════════════════════════════════ */}
         <aside className="home-right-col" aria-label="Raccourcis et suggestions">
-          {/* Shortcuts Section */}
           <section className="shortcuts-section">
             <div className="shortcuts-header">
               <h2 className="home-right-title">Raccourcis</h2>
@@ -208,6 +198,18 @@ const Home = () => {
               <button
                 type="button"
                 className="shortcut-pill"
+                onClick={() => navigate('/calendar')}
+              >
+                <span className="shortcut-icon shortcut-icon--beige">
+                  <GridIcon size={17} />
+                </span>
+                <span className="shortcut-label">Calendrier semaine</span>
+                <ChevronRightIcon size={18} className="shortcut-chevron" />
+              </button>
+
+              <button
+                type="button"
+                className="shortcut-pill"
                 onClick={() => navigate('/plan')}
               >
                 <span className="shortcut-icon shortcut-icon--beige">
@@ -219,7 +221,6 @@ const Home = () => {
             </div>
           </section>
 
-          {/* AI Dinner Ideas Section */}
           <section className="ideas-section">
             <h2 className="home-right-title">Idées de l&apos;IA pour ce soir</h2>
 
