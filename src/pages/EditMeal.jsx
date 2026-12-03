@@ -7,6 +7,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import MealFormFields from '../components/MealFormFields';
+import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../context/MealsContext';
 import { ArrowLeftIcon, CameraIcon, StarIcon } from '../assets/icons';
 import stickerPencil from '../assets/images/sticker-pencil.png';
@@ -16,10 +17,10 @@ const EditMeal = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const fileInputRef = useRef(null);
+  const { profile, logout } = useAuth();
   const { getMealById, updateMeal } = useMeals();
 
-  const session = JSON.parse(sessionStorage.getItem('repito_session') || '{}');
-  const username = session.username || 'Amina';
+  const username = profile?.displayName || 'Utilisateur';
 
   const existingMeal = getMealById(id);
 
@@ -39,11 +40,6 @@ const EditMeal = () => {
       setPhoto(existingMeal.image || null);
     }
   }, [existingMeal]);
-
-  const handleLogout = () => {
-    sessionStorage.removeItem('repito_session');
-    navigate('/');
-  };
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
@@ -84,7 +80,7 @@ const EditMeal = () => {
 
   return (
     <div className="meal-form-page">
-      <Navbar username={username} onLogout={handleLogout} />
+      <Navbar username={username} onLogout={logout} />
 
       <main className="meal-form-main">
         {/* Left Orange Photo Card */}

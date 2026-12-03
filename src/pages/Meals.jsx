@@ -7,6 +7,7 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import DeleteMealModal from '../components/DeleteMealModal';
+import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../context/MealsContext';
 import { SearchIcon, PlusIcon, PencilIcon, TrashIcon } from '../assets/icons';
 import stickerPlus from '../assets/images/sticker-plus.png';
@@ -39,19 +40,14 @@ const FILTERS = [
 
 const Meals = () => {
   const navigate = useNavigate();
+  const { profile, logout } = useAuth();
   const { meals, deleteMeal } = useMeals();
 
-  const session = JSON.parse(sessionStorage.getItem('repito_session') || '{}');
-  const username = session.username || 'Amina';
+  const username = profile?.displayName || 'Utilisateur';
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Tous');
   const [mealToDelete, setMealToDelete] = useState(null);
-
-  const handleLogout = () => {
-    sessionStorage.removeItem('repito_session');
-    navigate('/');
-  };
 
   const filteredMeals = useMemo(() => {
     return meals.filter((m) => {
@@ -68,7 +64,7 @@ const Meals = () => {
 
   return (
     <div className="meals-page">
-      <Navbar username={username} onLogout={handleLogout} />
+      <Navbar username={username} onLogout={logout} />
 
       <main className="meals-main">
         {/* Header */}
