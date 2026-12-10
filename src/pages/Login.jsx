@@ -1,17 +1,13 @@
 /**
  * Login.jsx — Route: "/"
- * @author Aberrahmane (SCRUM-17, Auth, Design System & Routing)
- * Pixel-faithful React implementation of 01 Connexion.svg.
- *
- * Validation:
- *   - Email cannot be empty and must be a valid email format
- *   - Password cannot be empty
- *   - On success, stores user session and navigates to /home
+ * @author seddik (SCRUM-48 — Authentification : inscription, connexion, déconnexion)
+ * Pixel-faithful React implementation of 01 Connexion.svg connected to Firebase Auth.
  */
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import RepitoLogo from '../assets/RepitoLogo';
 import Input from '../components/Input';
+import { useAuth } from '../context/AuthContext';
 import {
   MailIcon,
   LockIcon,
@@ -20,6 +16,7 @@ import {
   SparkleIcon,
   ArrowUpRightIcon,
   CheckIcon,
+  UsersIcon,
 } from '../assets/icons';
 import couscousImg from '../assets/images/couscous.png';
 import makroudImg from '../assets/images/makroud.png';
@@ -33,17 +30,33 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Login = () => {
   const navigate = useNavigate();
+  const { user, login, register, resetPassword } = useAuth();
 
+  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPwd, setShowPwd] = useState(false);
-  const [errors, setErrors] = useState({ email: '', password: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const [errors, setErrors] = useState({ fullName: '', email: '', password: '' });
 
-  /* Validate non-empty fields and email format */
+  useEffect(() => {
+    if (user) {
+      navigate('/home', { replace: true });
+    }
+  }, [user, navigate]);
+
   const validate = () => {
-    const next = { email: '', password: '' };
+    const next = { fullName: '', email: '', password: '' };
     let isValid = true;
+
+    if (mode === 'register' && !fullName.trim()) {
+      next.fullName = 'Le nom complet est requis.';
+      isValid = false;
+    }
 
     if (!email.trim()) {
       next.email = "L'adresse e-mail est requise.";
@@ -56,52 +69,79 @@ const Login = () => {
     if (!password.trim()) {
       next.password = 'Le mot de passe est requis.';
       isValid = false;
+    } else if (mode === 'register' && password.length < 6) {
+      next.password = 'Minimum 6 caractères requis.';
+      isValid = false;
     }
 
     setErrors(next);
     return isValid;
   };
 
-  /* Derive a clean first name from email for the Home greeting */
-  const extractFirstName = (addr) => {
-    const local = addr.split('@')[0] || 'Utilisateur';
-    const firstPart = local.split(/[._-]/)[0] || 'Utilisateur';
-    return firstPart.charAt(0).toUpperCase() + firstPart.slice(1).toLowerCase();
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setAuthError('');
+    setInfoMsg('');
     if (!validate()) return;
 
-    const firstName = extractFirstName(email.trim());
-    sessionStorage.setItem(
-      'repito_session',
-      JSON.stringify({
-        email: email.trim(),
-        username: firstName,
-        rememberMe,
-      })
-    );
-    navigate('/home');
+    setSubmitting(true);
+    try {
+      if (mode === 'register') {
+        await register({
+          displayName: fullName.trim(),
+          email: email.trim(),
+          password,
+        });
+      } else {
+        await login(email.trim(), password);
+      }
+      navigate('/home');
+    } catch (err) {
+      setAuthError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleForgot = async () => {
+    setAuthError('');
+    setInfoMsg('');
+    if (!email.trim() || !EMAIL_RE.test(email.trim())) {
+      setErrors((p) => ({
+        ...p,
+        email: 'Entrez votre e-mail pour recevoir le lien de réinitialisation.',
+      }));
+      return;
+    }
+    try {
+      await resetPassword(email.trim());
+      setInfoMsg('E-mail de réinitialisation envoyé ! Vérifiez votre boîte.');
+    } catch (err) {
+      setAuthError(err.message);
+    }
+  };
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setAuthError('');
+    setInfoMsg('');
+    setErrors({ fullName: '', email: '', password: '' });
   };
 
   return (
     <main className="login-page">
       <div className="login-artboard">
-        {/* ── Left Panel: Orange Rounded Card (700x820 in SVG) ── */}
+        {/* ── Left Panel: Orange Rounded Card ── */}
         <section className="login-hero-card" aria-label="Présentation Repito">
-          {/* Clipped background layer for the decorative translucent circle */}
           <div className="login-hero-bg-clip" aria-hidden="true">
             <div className="login-hero-deco-circle" />
           </div>
 
-          {/* Top-left Logo */}
           <div className="login-logo">
             <RepitoLogo variant="white" size={48} />
             <span className="login-logo-name">Repito</span>
           </div>
 
-          {/* Centered Hero Heading & Subheading */}
           <div className="login-hero-copy">
             <h1 className="login-hero-heading">
               Planifiez vos repas,
@@ -111,11 +151,10 @@ const Login = () => {
             <p className="login-hero-sub">
               Le menu de la semaine pour toute la famille,
               <br />
-              avec l&apos;aide de l&apos;IA.
+              synchronisé avec Firebase.
             </p>
           </div>
 
-          {/* Floating AI Suggestion Pill + Robot Sticker */}
           <div className="login-ai-pill-wrap">
             <div className="login-ai-pill">
               <span className="ai-pill-icon" aria-hidden="true">
@@ -134,7 +173,6 @@ const Login = () => {
             />
           </div>
 
-          {/* Circular Food Plates positioned exactly as in 01 Connexion.svg */}
           <div className="food-plate food-plate--makroud" aria-hidden="true">
             <img src={makroudImg} alt="Makroud" />
           </div>
@@ -149,10 +187,9 @@ const Login = () => {
           </div>
         </section>
 
-        {/* ── Right Panel: Login Form Column ── */}
-        <section className="login-form-panel" aria-label="Formulaire de connexion">
+        {/* ── Right Panel: Login / Register Form Column ── */}
+        <section className="login-form-panel" aria-label="Authentification">
           <div className="login-form-box">
-            {/* Chef Mascot Sticker */}
             <img
               src={stickerChef}
               alt=""
@@ -160,16 +197,52 @@ const Login = () => {
               aria-hidden="true"
             />
 
-            {/* Title & Subtitle */}
             <h2 className="login-title">
-              Bon <span>retour !</span>
+              {mode === 'login' ? (
+                <>
+                  Bon <span>retour !</span>
+                </>
+              ) : (
+                <>
+                  Créer un <span>compte</span>
+                </>
+              )}
             </h2>
             <p className="login-subtitle">
-              Connectez-vous pour voir vos repas.
+              {mode === 'login'
+                ? 'Connectez-vous pour voir vos repas.'
+                : 'Rejoignez Repito et planifiez votre semaine.'}
             </p>
 
-            {/* Form */}
+            {authError && (
+              <div className="auth-alert auth-alert--error" role="alert">
+                {authError}
+              </div>
+            )}
+            {infoMsg && (
+              <div className="auth-alert auth-alert--info" role="status">
+                {infoMsg}
+              </div>
+            )}
+
             <form className="login-form" onSubmit={handleSubmit} noValidate>
+              {mode === 'register' && (
+                <Input
+                  id="fullName"
+                  label="Nom complet"
+                  type="text"
+                  placeholder="Ex : Sidi Mohammed"
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (errors.fullName) setErrors((p) => ({ ...p, fullName: '' }));
+                  }}
+                  autoComplete="name"
+                  leftIcon={<UsersIcon size={18} />}
+                  error={errors.fullName}
+                />
+              )}
+
               <Input
                 id="email"
                 label="Adresse e-mail"
@@ -195,7 +268,7 @@ const Login = () => {
                   setPassword(e.target.value);
                   if (errors.password) setErrors((p) => ({ ...p, password: '' }));
                 }}
-                autoComplete="current-password"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 leftIcon={<LockIcon size={18} />}
                 error={errors.password}
                 rightAction={
@@ -212,44 +285,53 @@ const Login = () => {
                 }
               />
 
-              {/* Remember me + Forgot password */}
-              <div className="form-options-row">
-                <label className="remember-check">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="sr-only-checkbox"
-                  />
-                  <span className={`check-box${rememberMe ? ' checked' : ''}`} aria-hidden="true">
-                    {rememberMe && <CheckIcon size={13} />}
-                  </span>
-                  <span>Rester connecté</span>
-                </label>
+              {mode === 'login' && (
+                <div className="form-options-row">
+                  <label className="remember-check">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="sr-only-checkbox"
+                    />
+                    <span className={`check-box${rememberMe ? ' checked' : ''}`} aria-hidden="true">
+                      {rememberMe && <CheckIcon size={13} />}
+                    </span>
+                    <span>Rester connecté</span>
+                  </label>
 
-                <button
-                  type="button"
-                  className="forgot-link"
-                  onClick={() => {}}
-                >
-                  Mot de passe oublié ?
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    className="forgot-link"
+                    onClick={handleForgot}
+                  >
+                    Mot de passe oublié ?
+                  </button>
+                </div>
+              )}
 
-              {/* White Pill Submit Button with Dark Arrow Circle */}
-              <button type="submit" className="btn-login-pill">
-                <span>Se connecter</span>
+              <button type="submit" className="btn-login-pill" disabled={submitting}>
+                <span>
+                  {submitting
+                    ? 'Chargement...'
+                    : mode === 'login'
+                    ? 'Se connecter'
+                    : "S'inscrire"}
+                </span>
                 <span className="btn-login-circle" aria-hidden="true">
                   <ArrowUpRightIcon size={14} />
                 </span>
               </button>
             </form>
 
-            {/* Bottom Signup Link */}
             <p className="login-signup-text">
-              Pas encore de compte ?{' '}
-              <button type="button" className="signup-link">
-                Créer un compte
+              {mode === 'login' ? 'Pas encore de compte ? ' : 'Déjà un compte ? '}
+              <button
+                type="button"
+                className="signup-link"
+                onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
+              >
+                {mode === 'login' ? 'Créer un compte' : 'Se connecter'}
               </button>
             </p>
           </div>

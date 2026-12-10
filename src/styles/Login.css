@@ -229,22 +229,23 @@
 /* Chef Mascot Sticker */
 .login-chef-sticker {
   position: absolute;
-  top: -42px;
+  top: -54px;
   right: 0;
-  width: 130px;
-  height: 130px;
+  width: 118px;
+  height: 118px;
   object-fit: contain;
   filter: var(--shadow-sticker);
   pointer-events: none;
 }
 
 .login-title {
-  font-size: 48px;
+  font-size: 44px;
   font-weight: var(--fw-bold);
   color: var(--color-ink);
   letter-spacing: -0.025em;
   line-height: 1.1;
   margin-bottom: 12px;
+  max-width: calc(100% - 125px);
 }
 
 .login-title span {
@@ -254,7 +255,27 @@
 .login-subtitle {
   font-size: 18px;
   color: var(--color-ink-muted);
-  margin-bottom: 42px;
+  margin-bottom: 30px;
+}
+
+.auth-alert {
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: var(--fw-medium);
+  margin-bottom: 18px;
+}
+
+.auth-alert--error {
+  background: rgba(229, 57, 53, 0.10);
+  color: var(--color-error);
+  border: 1px solid rgba(229, 57, 53, 0.25);
+}
+
+.auth-alert--info {
+  background: rgba(143, 191, 122, 0.18);
+  color: #2D5A1E;
+  border: 1px solid rgba(143, 191, 122, 0.45);
 }
 
 /* Form */
