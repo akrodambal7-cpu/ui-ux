@@ -7,6 +7,7 @@ import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import MealFormFields from '../components/MealFormFields';
+import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../context/MealsContext';
 import { ArrowLeftIcon, CameraIcon } from '../assets/icons';
 import stickerCamera from '../assets/images/sticker-camera.png';
@@ -31,10 +32,10 @@ const AI_PRESETS = {
 const CreateMeal = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const { profile, logout } = useAuth();
   const { addMeal } = useMeals();
 
-  const session = JSON.parse(sessionStorage.getItem('repito_session') || '{}');
-  const username = session.username || 'Amina';
+  const username = profile?.displayName || 'Utilisateur';
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Plat');
@@ -42,11 +43,6 @@ const CreateMeal = () => {
   const [ingredients, setIngredients] = useState([]);
   const [photo, setPhoto] = useState(null);
   const [error, setError] = useState('');
-
-  const handleLogout = () => {
-    sessionStorage.removeItem('repito_session');
-    navigate('/');
-  };
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
@@ -88,7 +84,7 @@ const CreateMeal = () => {
 
   return (
     <div className="meal-form-page">
-      <Navbar username={username} onLogout={handleLogout} />
+      <Navbar username={username} onLogout={logout} />
 
       <main className="meal-form-main">
         {/* Left Peach Upload Card */}
