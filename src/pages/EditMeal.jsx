@@ -4,10 +4,9 @@
  * Route: "/meals/edit/:id"
  */
 import { useState, useRef, useEffect } from 'react';
+import { useToast } from '../context/ToastContext';
 import { useNavigate, useParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
 import MealFormFields from '../components/MealFormFields';
-import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../context/MealsContext';
 import { ArrowLeftIcon, CameraIcon, StarIcon } from '../assets/icons';
 import stickerPencil from '../assets/images/sticker-pencil.png';
@@ -15,12 +14,12 @@ import '../styles/MealForm.css';
 
 const EditMeal = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const { id } = useParams();
   const fileInputRef = useRef(null);
-  const { profile, logout } = useAuth();
+  
   const { getMealById, updateMeal } = useMeals();
 
-  const username = profile?.displayName || 'Utilisateur';
 
   const existingMeal = getMealById(id);
 
@@ -28,6 +27,10 @@ const EditMeal = () => {
   const [category, setCategory] = useState(existingMeal?.category || 'Plat');
   const [description, setDescription] = useState(existingMeal?.description || '');
   const [ingredients, setIngredients] = useState(existingMeal?.ingredients || []);
+  const [calories, setCalories] = useState(existingMeal?.calories ?? '');
+  const [quantities, setQuantities] = useState(existingMeal?.quantities || {});
+  const [tags, setTags] = useState(existingMeal?.tags || []);
+  const [allergens, setAllergens] = useState(existingMeal?.allergens || []);
   const [photo, setPhoto] = useState(existingMeal?.image || null);
   const [error, setError] = useState('');
 
@@ -37,6 +40,10 @@ const EditMeal = () => {
       setCategory(existingMeal.category);
       setDescription(existingMeal.description || '');
       setIngredients(existingMeal.ingredients || []);
+      setCalories(existingMeal.calories ?? '');
+      setQuantities(existingMeal.quantities || {});
+      setTags(existingMeal.tags || []);
+      setAllergens(existingMeal.allergens || []);
       setPhoto(existingMeal.image || null);
     }
   }, [existingMeal]);
@@ -47,15 +54,6 @@ const EditMeal = () => {
     const reader = new FileReader();
     reader.onload = () => setPhoto(reader.result);
     reader.readAsDataURL(file);
-  };
-
-  const handleAiFill = () => {
-    setDescription(
-      `${name.trim() || 'Ce plat'} préparé maison avec des ingrédients frais et de saison.`
-    );
-    if (ingredients.length === 0) {
-      setIngredients(['Huile d’olive', 'Oignons', 'Épices douces', 'Herbes fraîches']);
-    }
   };
 
   const handleSubmit = (e) => {
@@ -72,15 +70,19 @@ const EditMeal = () => {
         subtitle: existingMeal.subtitle || `${category} maison`,
         description: description.trim(),
         ingredients,
+        quantities,
+        tags,
+        allergens,
+        calories: calories === '' ? null : Number(calories),
         image: photo,
       });
     }
+    toast.success(`Repas « ${name.trim()} » modifié.`);
     navigate('/meals');
   };
 
   return (
     <div className="meal-form-page">
-      <Navbar username={username} onLogout={logout} />
 
       <main className="meal-form-main">
         {/* Left Orange Photo Card */}
@@ -156,7 +158,14 @@ const EditMeal = () => {
             onDescriptionChange={setDescription}
             ingredients={ingredients}
             onIngredientsChange={setIngredients}
-            onAiFill={handleAiFill}
+            quantities={quantities}
+            onQuantitiesChange={setQuantities}
+            calories={calories}
+            onCaloriesChange={setCalories}
+            tags={tags}
+            onTagsChange={setTags}
+            allergens={allergens}
+            onAllergensChange={setAllergens}
             onSubmit={handleSubmit}
             submitLabel="Enregistrer les modifications"
             error={error}

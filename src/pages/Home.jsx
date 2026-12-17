@@ -5,7 +5,6 @@
  */
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
@@ -28,7 +27,7 @@ const AI_IDEA_IDS = ['chorba', 'mechouia', 'mtewem'];
 
 const Home = () => {
   const navigate = useNavigate();
-  const { profile, logout } = useAuth();
+  const { profile } = useAuth();
   const { weekPlan, getMealById, scheduleMeal } = useMeals();
 
   const username = profile?.displayName || 'Utilisateur';
@@ -44,7 +43,6 @@ const Home = () => {
 
   return (
     <div className="home-page">
-      <Navbar username={username} onLogout={logout} />
 
       <main className="home-main">
         {/* ══ LEFT COLUMN ═══════════════════════════════════════ */}
