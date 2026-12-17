@@ -261,6 +261,43 @@
   color: var(--color-ink-muted);
 }
 
+/* SCRUM-18: Currently planned slot banner + remove button */
+.current-slot-banner {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card-sm);
+}
+
+.btn-remove-slot {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: none;
+  background: rgba(217, 65, 46, 0.12);
+  color: var(--color-danger);
+  font-size: 12.5px;
+  font-weight: var(--fw-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.btn-remove-slot:hover {
+  background: var(--color-danger);
+  color: var(--color-white);
+}
+
 /* AI Proposals Row */
 .plan-ai-header {
   position: relative;
@@ -380,10 +417,10 @@
 
 .plan-check-sticker {
   position: absolute;
-  right: -18px;
-  top: -32px;
-  width: 66px;
-  height: 66px;
+  right: -22px;
+  top: -48px;
+  width: 62px;
+  height: 62px;
   object-fit: contain;
   filter: var(--shadow-sticker);
   pointer-events: none;

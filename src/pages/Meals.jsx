@@ -5,10 +5,10 @@
  */
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
 import DeleteMealModal from '../components/DeleteMealModal';
-import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../context/MealsContext';
+import { useCatalog } from '../hooks/useCatalog';
+import { computeNutrition } from '../utils/nutrition';
 import { SearchIcon, PlusIcon, PencilIcon, TrashIcon } from '../assets/icons';
 import stickerPlus from '../assets/images/sticker-plus.png';
 import stickerTajine from '../assets/images/sticker-tajine.png';
@@ -31,23 +31,25 @@ const CATEGORY_CONFIG = {
   },
 };
 
-const FILTERS = [
-  { key: 'Tous', label: 'Tous' },
-  { key: 'Entrée', label: 'Entrées' },
-  { key: 'Plat', label: 'Plats' },
-  { key: 'Dessert', label: 'Desserts' },
-];
-
 const Meals = () => {
   const navigate = useNavigate();
-  const { profile, logout } = useAuth();
+  
   const { meals, deleteMeal } = useMeals();
 
-  const username = profile?.displayName || 'Utilisateur';
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Tous');
   const [mealToDelete, setMealToDelete] = useState(null);
+  const { items: categories } = useCatalog('categories');
+  const { items: ingredientCatalog } = useCatalog('ingredients');
+
+  const filters = [
+    { key: 'Tous', label: 'Tous' },
+    ...categories.map(({ name }) => ({
+      key: name,
+      label: name.endsWith('s') ? name : `${name}s`,
+    })),
+  ];
 
   const filteredMeals = useMemo(() => {
     return meals.filter((m) => {
@@ -64,7 +66,6 @@ const Meals = () => {
 
   return (
     <div className="meals-page">
-      <Navbar username={username} onLogout={logout} />
 
       <main className="meals-main">
         {/* Header */}
@@ -110,7 +111,7 @@ const Meals = () => {
           </div>
 
           <div className="meals-filter-pills" role="tablist" aria-label="Filtrer par catégorie">
-            {FILTERS.map((f) => (
+            {filters.map((f) => (
               <button
                 key={f.key}
                 type="button"
@@ -134,6 +135,9 @@ const Meals = () => {
           <section className="meals-catalog-grid" aria-label="Catalogue des repas">
             {filteredMeals.map((meal) => {
               const cfg = CATEGORY_CONFIG[meal.category] || CATEGORY_CONFIG.Plat;
+              const n = computeNutrition(meal.ingredients, meal.quantities, ingredientCatalog);
+              const complete = n && n.missing.length === 0;
+              const kcal = complete ? n.kcal : meal.calories;
               return (
                 <article
                   key={meal.id}
@@ -152,7 +156,11 @@ const Meals = () => {
 
                   <div className="meal-catalog-head">
                     <h2 className="meal-catalog-name">{meal.name}</h2>
-                    <span className="meal-catalog-cat">{meal.category}</span>
+                    <span className="meal-catalog-cat">
+                      {meal.category}
+                      {kcal != null && ` · ${kcal} kcal`}
+                      {complete && ` · ${n.protein} g prot.`}
+                    </span>
                   </div>
 
                   <div className="meal-catalog-plate" aria-hidden="true">

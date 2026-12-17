@@ -1,188 +1,188 @@
 /**
- * WeeklyCalendar.jsx — SCRUM-21 ("Consulter le menu hebdomadaire en calendrier")
- * @author Aberrahmane (SCRUM-21 — Menu hebdomadaire en calendrier)
+ * WeeklyCalendar.jsx — TP5 §6.1 Grille du menu de la semaine
+ * @author Aberrahmane (SCRUM-21) — refonte TP5
  * Route: "/calendar"
- * Integrates SCRUM-18 (modify/remove planned meal) and SCRUM-31 (random menu generator).
+ * 7 jours × (déjeuner, dîner) × (entrée, plat, dessert), boutons Ajouter / Modifier / Supprimer.
+ * Données fictives (MOCK_WEEK_MENU) : la persistance sera branchée au TP6.
+ * Sur téléphone : consultation jour par jour au lieu des 7 colonnes.
  */
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import RandomMenuBanner from '../components/RandomMenuBanner';
-import { useAuth } from '../context/AuthContext';
+import { Link, useNavigate } from 'react-router-dom';
+import CourseList from '../components/CourseList';
+import { useToast } from '../context/ToastContext';
 import { useMeals, WEEK_DAYS } from '../context/MealsContext';
-import { generateRandomEmptySlots } from '../utils/randomMenuGenerator';
-import { CalendarIcon, PlusIcon, PencilIcon, TrashIcon } from '../assets/icons';
-import stickerCalendar from '../assets/images/sticker-calendar.png';
-import '../styles/WeeklyCalendar.css';
+import { MOCK_WEEK_MENU, SLOTS, COURSES, SHARE_ID } from '../data/mockData';
+import {
+  PlusIcon,
+  PencilIcon,
+  TrashIcon,
+  ShuffleIcon,
+  PrinterIcon,
+  ShareIcon,
+  ChevronRightIcon,
+} from '../assets/icons';
+import '../styles/Menu.css';
+
+const TODAY = 'mer';
 
 const WeeklyCalendar = () => {
   const navigate = useNavigate();
-  const { profile, logout } = useAuth();
-  const {
-    meals,
-    weekPlan,
-    getMealById,
-    removePlannedMeal,
-    applyWeekPlan,
-  } = useMeals();
+  const toast = useToast();
+  const { getMealById } = useMeals();
+  const [menu, setMenu] = useState(MOCK_WEEK_MENU);
+  const [mobileDay, setMobileDay] = useState(TODAY);
 
-  const [toast, setToast] = useState('');
-  const username = profile?.displayName || 'Utilisateur';
+  const total = WEEK_DAYS.length * SLOTS.length * COURSES.length;
+  const filled = WEEK_DAYS.reduce(
+    (acc, d) =>
+      acc +
+      SLOTS.reduce(
+        (a, s) => a + COURSES.filter((c) => menu[d.id]?.[s.key]?.[c.key]).length,
+        0
+      ),
+    0
+  );
 
-  const emptyCount = WEEK_DAYS.reduce((total, day) => {
-    const slots = weekPlan[day.id] || {};
-    return total + (!slots.lunch ? 1 : 0) + (!slots.dinner ? 1 : 0);
-  }, 0);
+  const courseLabel = (k) => COURSES.find((c) => c.key === k).label.toLowerCase();
+  const slotLabel = (k) => SLOTS.find((s) => s.key === k).label.toLowerCase();
 
-  const handleGenerateRandom = async () => {
-    const { nextPlan, filledCount } = generateRandomEmptySlots(
-      weekPlan,
-      meals,
-      WEEK_DAYS
-    );
-    if (filledCount === 0) {
-      setToast('Tous les créneaux de la semaine sont déjà remplis.');
-      return;
-    }
-    await applyWeekPlan(nextPlan);
-    setToast(`${filledCount} créneau(x) vide(s) généré(s) aléatoirement ✓`);
+  const goPlan = (day, slotKey) => navigate(`/plan?day=${day.id}&slot=${slotKey}`);
+
+  const handleDelete = (day, slotKey, courseKey) => {
+    const meal = getMealById(menu[day.id][slotKey][courseKey]);
+    setMenu((m) => ({
+      ...m,
+      [day.id]: { ...m[day.id], [slotKey]: { ...m[day.id][slotKey], [courseKey]: null } },
+    }));
+    toast.success(`${meal?.name || 'Repas'} retiré (${courseLabel(courseKey)}, ${slotLabel(slotKey)} du ${day.fullLabel}).`);
   };
 
-  const handleRemoveSlot = async (day, slotKey) => {
-    await removePlannedMeal(day.id, slotKey);
-    setToast(
-      `Repas retiré du ${day.fullLabel} (${
-        slotKey === 'lunch' ? 'déjeuner' : 'dîner'
-      }).`
-    );
+  const copyShareLink = async () => {
+    const url = `${window.location.origin}/share/${SHARE_ID}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Lien de partage copié dans le presse-papiers.');
+    } catch {
+      toast.info(`Lien de partage : ${url}`);
+    }
   };
 
   return (
-    <div className="calendar-page">
-      <Navbar username={username} onLogout={logout} />
+    <div className="tp-page menu-page">
+      <header className="tp-header">
+        <div>
+          <h1 className="tp-title">
+            Menu de la <span>semaine</span>
+          </h1>
+          <p className="tp-subtitle">
+            Semaine du 9 au 15 novembre · {filled} / {total} plats planifiés
+          </p>
+        </div>
+        <div className="tp-actions">
+          <button type="button" className="tp-btn tp-btn--ghost" onClick={copyShareLink}>
+            <ShareIcon size={16} /> Partager
+          </button>
+          <Link to="/calendar/print" className="tp-btn tp-btn--ghost">
+            <PrinterIcon size={16} /> Imprimer
+          </Link>
+          <Link to="/calendar/random" className="tp-btn tp-btn--primary">
+            <ShuffleIcon size={16} /> Mode aléatoire
+          </Link>
+        </div>
+      </header>
 
-      <main className="calendar-main">
-        {/* Header */}
-        <header className="calendar-header">
-          <div>
-            <h1 className="calendar-title">
-              Menu de la <span>semaine</span>
-            </h1>
-            <p className="calendar-subtitle">
-              Vue calendrier complète · {14 - emptyCount} / 14 créneaux planifiés
-            </p>
-          </div>
+      {/* Sélecteur de jour (téléphone uniquement) */}
+      <div className="day-tabs" role="tablist" aria-label="Choisir un jour">
+        {WEEK_DAYS.map((d) => (
+          <button
+            key={d.id}
+            type="button"
+            role="tab"
+            aria-selected={mobileDay === d.id}
+            className={`day-tab${mobileDay === d.id ? ' active' : ''}`}
+            onClick={() => setMobileDay(d.id)}
+          >
+            <span>{d.short}</span>
+            <strong>{d.num}</strong>
+          </button>
+        ))}
+      </div>
 
-          <div className="calendar-header-right">
-            <img
-              src={stickerCalendar}
-              alt=""
-              className="calendar-sticker"
-              aria-hidden="true"
-            />
-            <button
-              type="button"
-              className="btn-go-plan"
-              onClick={() => navigate('/plan')}
-            >
-              <CalendarIcon size={16} />
-              <span>Planifier un repas</span>
-            </button>
-          </div>
-        </header>
-
-        {/* SCRUM-31 Random Menu Generator Banner */}
-        <RandomMenuBanner
-          emptyCount={emptyCount}
-          onGenerate={handleGenerateRandom}
-          feedback={toast}
-        />
-
-        {/* 7-Day Calendar Grid */}
-        <section className="calendar-grid" aria-label="Calendrier hebdomadaire">
-          {WEEK_DAYS.map((day) => {
-            const slots = weekPlan[day.id] || { lunch: null, dinner: null };
-            const lunchMeal = getMealById(slots.lunch);
-            const dinnerMeal = getMealById(slots.dinner);
-            const isToday = day.id === 'mer';
-
-            return (
-              <article
-                key={day.id}
-                className={`cal-day-card${isToday ? ' today' : ''}`}
+      <section className="week-grid" aria-label="Menu de la semaine">
+        {WEEK_DAYS.map((day) => (
+          <article
+            key={day.id}
+            className={`week-day${day.id === TODAY ? ' today' : ''}${
+              mobileDay === day.id ? ' mobile-active' : ''
+            }`}
+          >
+            <header className="week-day-head">
+              <div>
+                <span className="week-day-short">{day.short}</span>
+                <strong className="week-day-num">{day.num} nov.</strong>
+              </div>
+              <Link
+                to={`/calendar/${day.id}`}
+                className="week-day-link"
+                aria-label={`Voir le détail du ${day.fullLabel}`}
               >
-                <div className="cal-day-head">
-                  <div>
-                    <span className="cal-day-short">{day.short}</span>
-                    <h2 className="cal-day-num">{day.num} nov.</h2>
-                  </div>
-                  {isToday && <span className="cal-today-pill">Aujourd&apos;hui</span>}
-                </div>
+                Détail <ChevronRightIcon size={14} />
+              </Link>
+            </header>
 
-                {/* Lunch & Dinner Slots */}
-                {[
-                  { key: 'lunch', label: 'Déjeuner · 12:30', meal: lunchMeal },
-                  { key: 'dinner', label: 'Dîner · 20:00', meal: dinnerMeal },
-                ].map(({ key, label, meal }) => (
-                  <div
-                    key={key}
-                    className={`cal-slot${meal ? ' filled' : ' empty'}`}
+            {SLOTS.map((slot) => (
+              <div key={slot.key} className="week-slot">
+                <div className="week-slot-head">
+                  <span>
+                    {slot.label} · {slot.time}
+                  </span>
+                  <button
+                    type="button"
+                    className="tp-icon-btn sm no-print"
+                    title={`Ajouter au ${slot.label.toLowerCase()}`}
+                    aria-label={`Ajouter un repas au ${slot.label.toLowerCase()} du ${day.fullLabel}`}
+                    onClick={() => goPlan(day, slot.key)}
                   >
-                    <span className="cal-slot-label">{label}</span>
-
-                    {meal ? (
-                      <div className="cal-slot-body">
-                        <div className="cal-slot-thumb">
-                          <img src={meal.image} alt={meal.name} />
-                        </div>
-                        <div className="cal-slot-info">
-                          <strong className="cal-slot-name">{meal.name}</strong>
-                          <span className="cal-slot-cat">{meal.category}</span>
-                        </div>
-                        <div className="cal-slot-actions">
-                          <button
-                            type="button"
-                            className="cal-icon-btn"
-                            title="Modifier ce créneau"
-                            aria-label={`Modifier ${label} du ${day.fullLabel}`}
-                            onClick={() =>
-                              navigate(
-                                `/plan?day=${day.id}&slot=${key}&meal=${meal.id}`
-                              )
-                            }
-                          >
-                            <PencilIcon size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            className="cal-icon-btn danger"
-                            title="Retirer ce repas"
-                            aria-label={`Retirer ${meal.name} du ${day.fullLabel}`}
-                            onClick={() => handleRemoveSlot(day, key)}
-                          >
-                            <TrashIcon size={13} />
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className="cal-slot-add"
-                        onClick={() =>
-                          navigate(`/plan?day=${day.id}&slot=${key}`)
-                        }
-                      >
-                        <PlusIcon size={14} />
-                        <span>Ajouter</span>
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </article>
-            );
-          })}
-        </section>
-      </main>
+                    <PlusIcon size={14} />
+                  </button>
+                </div>
+                <CourseList
+                  slot={menu[day.id]?.[slot.key]}
+                  renderEmpty={() => (
+                    <button type="button" className="course-add" onClick={() => goPlan(day, slot.key)}>
+                      <PlusIcon size={12} /> Ajouter
+                    </button>
+                  )}
+                  renderActions={(courseKey, meal) =>
+                    meal && (
+                      <>
+                        <button
+                          type="button"
+                          className="tp-icon-btn sm"
+                          title="Modifier"
+                          aria-label={`Modifier ${meal.name}`}
+                          onClick={() => navigate(`/plan?day=${day.id}&slot=${slot.key}&meal=${meal.id}`)}
+                        >
+                          <PencilIcon size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="tp-icon-btn sm danger"
+                          title="Supprimer"
+                          aria-label={`Supprimer ${meal.name}`}
+                          onClick={() => handleDelete(day, slot.key, courseKey)}
+                        >
+                          <TrashIcon size={13} />
+                        </button>
+                      </>
+                    )
+                  }
+                />
+              </div>
+            ))}
+          </article>
+        ))}
+      </section>
     </div>
   );
 };
