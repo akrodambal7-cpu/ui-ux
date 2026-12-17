@@ -11,11 +11,6 @@ import Home from './pages/Home';
 import Meals from './pages/Meals';
 import CreateMeal from './pages/CreateMeal';
 import EditMeal from './pages/EditMeal';
-import PlanMeal from './pages/PlanMeal';
-import WeeklyCalendar from './pages/WeeklyCalendar';
-import Profile from './pages/Profile';
-import Admin from './pages/Admin';
-import Team from './pages/Team';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -78,51 +73,6 @@ const App = () => (
             element={
               <ProtectedRoute>
                 <EditMeal />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/calendar"
-            element={
-              <ProtectedRoute>
-                <WeeklyCalendar />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/plan"
-            element={
-              <ProtectedRoute>
-                <PlanMeal />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute>
-                <Admin />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/team"
-            element={
-              <ProtectedRoute>
-                <Team />
               </ProtectedRoute>
             }
           />
