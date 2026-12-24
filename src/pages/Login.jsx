@@ -19,7 +19,6 @@ import {
   ArrowLeftIcon,
   CheckIcon,
   UsersIcon,
-  ShieldIcon,
 } from '../assets/icons';
 import couscousImg from '../assets/images/couscous.png';
 import makroudImg from '../assets/images/makroud.png';
@@ -34,7 +33,7 @@ const Login = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  const { user, isAdmin, login, register, loginAsDemo, resetPassword } = useAuth();
+  const { user, isAdmin, login, register, resetPassword } = useAuth();
   const toast = useToast();
 
   const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
@@ -341,33 +340,6 @@ const Login = () => {
             </p>
 
             <div className="login-demo-box">
-              <span className="login-demo-label">Accès rapide démo (TP5)</span>
-              <div className="login-demo-actions">
-                <button
-                  type="button"
-                  className="login-demo-btn"
-                  onClick={() => {
-                    loginAsDemo('Membre');
-                    toast.success('Connecté en tant que Membre (Amina Benali)');
-                    navigate('/home');
-                  }}
-                >
-                  <UsersIcon size={15} />
-                  <span>Démo Membre</span>
-                </button>
-                <button
-                  type="button"
-                  className="login-demo-btn login-demo-btn--admin"
-                  onClick={() => {
-                    loginAsDemo('Admin');
-                    toast.success('Connecté en tant que Admin (Chaimaa)');
-                    navigate('/admin');
-                  }}
-                >
-                  <ShieldIcon size={15} />
-                  <span>Démo Admin</span>
-                </button>
-              </div>
               <button
                 type="button"
                 className="login-back-landing"

@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+
+    // Comptes : chacun ne voit que le sien, l'admin voit tout.
+    // Un membre ne peut pas changer son role ni son statut.
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        || (isOwner(userId)
+            && request.resource.data.role == 'Membre'
+            && request.resource.data.status == 'Actif');
+      allow update: if isAdmin()
+        || (isOwner(userId)
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                 .hasAny(['role', 'status', 'uid', 'email']));
+      allow delete: if isAdmin();
+    }
+
+    // Repas et menu de la semaine : lecture publique (page de partage),
+    // ecriture reservee aux utilisateurs connectes.
+    match /meals/{mealId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+    match /plans/{planId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+  }
+}
