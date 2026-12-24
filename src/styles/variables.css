@@ -1,5 +1,5 @@
 /* ============================================================
-   variables.css — Design tokens extracted from all 8 Repito SVGs
+   variables.css — Design tokens (Repito Light + Dark from Figcraft/SVGs)
    ============================================================ */
 
 :root {
@@ -36,7 +36,7 @@
   --gradient-ai-ring: linear-gradient(90deg, rgba(255, 181, 71, 0.35) 0%, rgba(255, 107, 61, 0.35) 55%, rgba(242, 85, 140, 0.35) 100%);
   --gradient-avatar: linear-gradient(135deg, #F9B98F 0%, #E58FB3 100%);
 
-  /* ── Category & Status Colors (extracted from 03-08 SVGs) ── */
+  /* ── Category & Status Colors ────────────────────────────── */
   --color-green-card: #8FBF7A;
   --color-pink-card: #E98FA8;
   --color-peach-card: #FFC9A8;
@@ -45,11 +45,38 @@
   --color-sprint-badge-bg: #FFF1DE;
   --color-sprint-badge-text: #B5631C;
 
+  /* ── Toast Colors (TP5 spec) ─────────────────────────────── */
+  --toast-success-bg: #ECFDF3;
+  --toast-success-border: #16A34A;
+  --toast-success-ink: #14532D;
+  --toast-error-bg: #FEF2F2;
+  --toast-error-border: #DC2626;
+  --toast-error-ink: #7F1D1D;
+  --toast-warning-bg: #FEFCE8;
+  --toast-warning-border: #CA8A04;
+  --toast-warning-ink: #713F12;
+  --toast-info-bg: #EFF6FF;
+  --toast-info-border: #2563EB;
+  --toast-info-ink: #1E3A8A;
+
   /* ── Surface & Card Colors ───────────────────────────────── */
   --color-white: #FFFFFF;
+  --color-on-accent: #FFFFFF;
+  --color-dark-card: #1F2420;
+  --color-surface-solid: #FFFFFF;
+  --color-surface-soft: rgba(255, 255, 255, 0.72);
+  --color-card-soft: rgba(255, 255, 255, 0.85);
+  --color-card-soft-border: rgba(255, 255, 255, 0.9);
+  --color-slot-empty-bg: rgba(255, 255, 255, 0.45);
+  --color-dashed-border: rgba(31, 36, 32, 0.22);
+  --color-sidebar-bg: rgba(255, 255, 255, 0.42);
+  --color-sidebar-active: #1F2420;
+  --color-sidebar-active-ink: #FFFFFF;
   --color-beige-circle: #F4EFE8;
-  --color-glass-bg: rgba(255, 255, 255, 0.45);
-  --color-glass-border: rgba(255, 255, 255, 0.75);
+  --color-glass-bg: rgba(255, 255, 255, 0.48);
+  --color-glass-border: rgba(255, 255, 255, 0.78);
+  --color-table-head: rgba(244, 239, 232, 0.9);
+  --color-table-border: rgba(31, 36, 32, 0.08);
 
   /* ── Ink / Text Colors ───────────────────────────────────── */
   --color-ink: #1F2420;
@@ -99,4 +126,79 @@
   /* ── Transitions ─────────────────────────────────────────── */
   --transition-fast: 150ms ease;
   --transition-normal: 250ms ease;
+}
+
+/* ============================================================
+   Dark Mode Theme — extracted from repito.figcraft (Web/Mobile Dark)
+   ============================================================ */
+:root[data-theme='dark'] {
+  --color-bg: #141715;
+  --bg-login-canvas:
+    radial-gradient(60% 60% at 0% 0%, rgba(232, 96, 47, 0.22) 0%, rgba(20, 23, 21, 0) 100%),
+    radial-gradient(55% 55% at 100% 0%, rgba(255, 158, 122, 0.14) 0%, rgba(20, 23, 21, 0) 100%),
+    radial-gradient(60% 60% at 95% 100%, rgba(143, 191, 122, 0.12) 0%, rgba(20, 23, 21, 0) 100%),
+    #141715;
+
+  --bg-home-canvas:
+    radial-gradient(60% 60% at 0% 0%, rgba(143, 191, 122, 0.14) 0%, rgba(20, 23, 21, 0) 100%),
+    radial-gradient(55% 55% at 100% 0%, rgba(232, 96, 47, 0.22) 0%, rgba(20, 23, 21, 0) 100%),
+    radial-gradient(55% 55% at 90% 100%, rgba(255, 158, 122, 0.12) 0%, rgba(20, 23, 21, 0) 100%),
+    #141715;
+
+  --bg-warm-canvas:
+    radial-gradient(60% 60% at 0% 0%, rgba(232, 96, 47, 0.20) 0%, rgba(20, 23, 21, 0) 100%),
+    radial-gradient(55% 55% at 100% 0%, rgba(255, 196, 107, 0.14) 0%, rgba(20, 23, 21, 0) 100%),
+    radial-gradient(60% 60% at 95% 100%, rgba(143, 191, 122, 0.12) 0%, rgba(20, 23, 21, 0) 100%),
+    #141715;
+
+  --color-primary: #E8602F;
+  --color-primary-top: #FF8A4C;
+  --color-primary-dark: #D45020;
+
+  --color-white: #1E231F;
+  --color-on-accent: #FFFFFF;
+  --color-dark-card: #252B26;
+  --color-surface-solid: #1E231F;
+  --color-surface-soft: rgba(30, 35, 31, 0.78);
+  --color-card-soft: rgba(30, 35, 31, 0.82);
+  --color-card-soft-border: rgba(255, 255, 255, 0.10);
+  --color-slot-empty-bg: rgba(41, 46, 42, 0.55);
+  --color-dashed-border: rgba(255, 255, 255, 0.18);
+  --color-sidebar-bg: rgba(28, 33, 29, 0.72);
+  --color-sidebar-active: #E8602F;
+  --color-sidebar-active-ink: #FFFFFF;
+  --color-beige-circle: #292E2A;
+  --color-glass-bg: rgba(30, 35, 31, 0.56);
+  --color-glass-border: rgba(255, 255, 255, 0.10);
+  --color-table-head: rgba(41, 46, 42, 0.9);
+  --color-table-border: rgba(255, 255, 255, 0.08);
+  --color-peach-card: #33241A;
+  --color-sprint-badge-bg: #33241A;
+  --color-sprint-badge-text: #FFB67D;
+
+  --color-ink: #F3EFE9;
+  --color-ink-muted: #A8A29A;
+  --color-ink-placeholder: #7D7871;
+  --color-input-border: rgba(255, 255, 255, 0.14);
+
+  --toast-success-bg: #122B1E;
+  --toast-success-border: #22C55E;
+  --toast-success-ink: #DCFCE7;
+  --toast-error-bg: #321618;
+  --toast-error-border: #EF4444;
+  --toast-error-ink: #FEE2E2;
+  --toast-warning-bg: #2E2510;
+  --toast-warning-border: #EAB308;
+  --toast-warning-ink: #FEF9C3;
+  --toast-info-bg: #142238;
+  --toast-info-border: #3B82F6;
+  --toast-info-ink: #DBEAFE;
+
+  --shadow-hero-card: 0 16px 36px rgba(0, 0, 0, 0.45);
+  --shadow-meal-card: 0 18px 36px rgba(0, 0, 0, 0.45);
+  --shadow-card-sm: 0 6px 14px rgba(0, 0, 0, 0.25);
+  --shadow-card-md: 0 10px 22px rgba(0, 0, 0, 0.35);
+  --shadow-btn-pill: 0 10px 24px rgba(0, 0, 0, 0.30);
+  --shadow-search: 0 14px 30px rgba(0, 0, 0, 0.35);
+  --shadow-navbar: 0 8px 24px rgba(0, 0, 0, 0.35);
 }

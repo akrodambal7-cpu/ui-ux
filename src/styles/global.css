@@ -1,5 +1,5 @@
 /* ============================================================
-   global.css – Base reset and typography imports
+   global.css – Base reset, typography, dark theme & print rules
    ============================================================ */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import './variables.css';
@@ -24,6 +24,7 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 img,
@@ -49,7 +50,13 @@ ol {
   list-style: none;
 }
 
-/* ── Weighty, smooth wiggle-float animation (Home screen stickers only) ── */
+.table-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── Weighty, smooth wiggle-float animation ── */
 @keyframes sticker-wiggle {
   0%, 100% {
     transform: translate3d(0, 0, 0) rotate(-2deg);
@@ -86,4 +93,60 @@ ol {
   .sticker-question {
     animation: none;
   }
+}
+
+/* ── Print styles (TP5 Section 6.7) ─────────────────────────── */
+@media print {
+  .no-print,
+  .app-sidebar,
+  .app-topbar,
+  .navbar-outer,
+  .toast-stack,
+  .random-banner-wrap,
+  .cal-slot-actions,
+  .cal-add-slot,
+  .btn-go-plan,
+  .calendar-header-right,
+  .cal-view-switch,
+  .mobile-day-picker,
+  button {
+    display: none !important;
+  }
+
+  body,
+  .app-shell,
+  .app-main,
+  .calendar-page,
+  .shared-menu-page {
+    background: #FFFFFF !important;
+    color: #1F2420 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  .calendar-grid {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .cal-day-card,
+  .shared-day-card {
+    box-shadow: none !important;
+    border: 1px solid #D5CFC5 !important;
+    break-inside: avoid;
+    background: #FFFFFF !important;
+  }
+
+  .print-only-header {
+    display: block !important;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #FF6B3D;
+  }
+}
+
+.print-only-header {
+  display: none;
 }

@@ -1,0 +1,120 @@
+/* ============================================================
+   ErrorPage.css — System Pages 403 / 404 / 500
+   ============================================================ */
+.error-page {
+  min-height: 100vh;
+  background: var(--bg-warm-canvas);
+  color: var(--color-ink);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.error-card {
+  position: relative;
+  width: min(540px, 100%);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-glass-border);
+  backdrop-filter: blur(18px);
+  border-radius: var(--radius-2xl);
+  padding: 36px 28px;
+  text-align: center;
+  box-shadow: var(--shadow-hero-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.error-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: var(--fw-bold);
+  margin-bottom: 6px;
+}
+
+.error-sticker {
+  position: absolute;
+  top: -22px;
+  right: 18px;
+  width: 60px;
+  filter: var(--shadow-sticker);
+}
+
+.error-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--color-sprint-badge-bg);
+  color: var(--color-sprint-badge-text);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-bold);
+}
+
+.error-code-big {
+  font-size: clamp(3.5rem, 10vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-primary);
+  letter-spacing: -0.04em;
+}
+
+.error-title {
+  font-size: var(--text-2xl);
+  font-weight: var(--fw-bold);
+}
+
+.error-desc {
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+  max-width: 400px;
+}
+
+.error-tech-note {
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+  background: var(--toast-error-bg);
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+}
+
+.error-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.error-btn-ghost {
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-surface-solid);
+  color: var(--color-ink);
+  padding: 11px 18px;
+  min-height: 44px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.error-btn-primary {
+  border: none;
+  background: var(--color-primary);
+  color: #FFFFFF;
+  padding: 11px 20px;
+  min-height: 44px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
