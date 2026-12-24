@@ -29,7 +29,11 @@
   background: var(--gradient-orange-card);
   box-shadow: var(--shadow-hero-card);
   padding: 40px 28px 34px;
+<<<<<<< HEAD
   color: var(--color-white);
+=======
+  color: var(--color-on-accent);
+>>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -171,8 +175,13 @@
 }
 
 .profile-alert--success {
+<<<<<<< HEAD
   background: rgba(143, 191, 122, 0.22);
   color: #2D5A1E;
+=======
+  background: var(--toast-success-bg);
+  color: var(--toast-success-ink);
+>>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
 }
 
 .profile-form {
@@ -220,7 +229,11 @@
 }
 
 .profile-input-wrap input:disabled {
+<<<<<<< HEAD
   background: rgba(255, 255, 255, 0.55);
+=======
+  background: var(--color-slot-empty-bg);
+>>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
   color: var(--color-ink-muted);
 }
 
