@@ -47,7 +47,8 @@
 .calendar-header-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .calendar-sticker {
@@ -88,9 +89,9 @@
 }
 
 .cal-day-card {
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--color-card-soft);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--color-card-soft-border);
   border-radius: 30px;
   padding: 20px;
   box-shadow: var(--shadow-card-sm);
@@ -130,7 +131,7 @@
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--color-primary);
-  color: var(--color-white);
+  color: var(--color-on-accent);
   font-size: 12px;
   font-weight: var(--fw-semibold);
 }
@@ -149,8 +150,8 @@
 }
 
 .cal-slot.empty {
-  border: 1.5px dashed rgba(31, 36, 32, 0.16);
-  background: rgba(255, 255, 255, 0.45);
+  border: 1.5px dashed var(--color-dashed-border);
+  background: var(--color-slot-empty-bg);
 }
 
 .cal-slot-label {
@@ -230,7 +231,7 @@
 
 .cal-icon-btn.danger:hover {
   background: var(--color-danger);
-  color: var(--color-white);
+  color: var(--color-on-accent);
 }
 
 .cal-slot-add {
@@ -253,11 +254,236 @@
 }
 
 @media (max-width: 560px) {
+  .calendar-main {
+    padding: 0;
+    margin-top: 8px;
+  }
+
   .calendar-title {
     font-size: 32px;
   }
 
   .calendar-sticker {
     display: none;
+  }
+}
+
+/* ── TP5 Courses, Daily View & Mobile Day-by-Day (375px) ──── */
+.cal-view-switch {
+  display: inline-flex;
+  background: var(--color-surface-solid);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-full);
+  padding: 4px;
+  gap: 4px;
+}
+
+.cal-switch-btn {
+  border: none;
+  background: transparent;
+  color: var(--color-ink-muted);
+  padding: 7px 12px;
+  min-height: 36px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-bold);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.cal-switch-btn.active {
+  background: var(--color-ink);
+  color: var(--color-surface-solid);
+}
+
+.cal-action-pill {
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-surface-solid);
+  color: var(--color-ink);
+  padding: 8px 14px;
+  min-height: 44px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-bold);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: var(--shadow-card-sm);
+}
+
+.cal-slot-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cal-courses-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cal-course-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--color-surface-solid);
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+
+.cal-course-tag {
+  font-size: 0.7rem;
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  min-width: 48px;
+}
+
+.cal-course-filled {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cal-course-filled img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.cal-course-filled strong {
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+
+.cal-course-del {
+  border: none;
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+}
+
+.cal-course-del:hover {
+  color: var(--color-danger);
+}
+
+.cal-course-add {
+  border: none;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: 0.75rem;
+  font-weight: var(--fw-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.cal-course-add:hover {
+  color: var(--color-primary);
+}
+
+.mobile-day-picker {
+  display: none;
+  gap: 8px;
+  margin-top: 16px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.mobile-day-picker.always-visible {
+  display: flex;
+}
+
+.day-pill-btn {
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-surface-solid);
+  color: var(--color-ink);
+  min-width: 56px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.day-pill-btn span {
+  font-size: 0.7rem;
+  color: var(--color-ink-muted);
+  font-weight: var(--fw-bold);
+}
+
+.day-pill-btn strong {
+  font-size: 0.95rem;
+}
+
+.day-pill-btn.active {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  border-color: var(--color-primary);
+}
+
+.day-pill-btn.active span {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.daily-detail-card {
+  margin-top: 18px;
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-xl);
+  padding: 22px;
+  box-shadow: var(--shadow-card-sm);
+}
+
+.daily-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.daily-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 768px) {
+  .mobile-day-picker {
+    display: flex;
+  }
+
+  .calendar-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cal-day-card:not(.mobile-active) {
+    display: none;
+  }
+
+  .daily-slots-grid {
+    grid-template-columns: 1fr;
   }
 }

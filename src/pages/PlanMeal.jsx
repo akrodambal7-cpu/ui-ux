@@ -5,16 +5,16 @@
  */
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import AppLayout from '../components/AppLayout';
 import { useMeals, WEEK_DAYS, EXTRA_AI_DISHES } from '../context/MealsContext';
+import { useToast } from '../context/ToastContext';
 import { RefreshIcon, CheckIcon, TrashIcon } from '../assets/icons';
 import stickerCalendar from '../assets/images/sticker-calendar.png';
-import stickerRobot from '../assets/images/sticker-robot.png';
 import stickerCheck from '../assets/images/sticker-check.png';
 import '../styles/PlanMeal.css';
 
 const PlanMeal = () => {
   const [searchParams] = useSearchParams();
-  
   const {
     meals,
     weekPlan,
@@ -22,11 +22,12 @@ const PlanMeal = () => {
     scheduleMeal,
     removePlannedMeal,
   } = useMeals();
-
+  const toast = useToast();
 
   const initialDay = searchParams.get('day') || 'sam';
   const initialSlot = searchParams.get('slot') || 'lunch';
   const initialMealId = searchParams.get('meal') || 'couscous';
+  const initialCourse = searchParams.get('course') || null;
 
   const [selectedDay, setSelectedDay] = useState(
     WEEK_DAYS.some((d) => d.id === initialDay) ? initialDay : 'sam'
@@ -71,30 +72,29 @@ const PlanMeal = () => {
 
   const handleValidate = async () => {
     if (!selectedMeal) return;
-    await scheduleMeal(selectedDay, selectedSlot, selectedMeal.id);
-    setSavedNotice(
-      `${selectedMeal.name} ${currentSlotMeal ? 'modifié' : 'planifié'} pour ${
-        currentDayObj.fullLabel
-      } (${selectedSlot === 'lunch' ? 'déjeuner' : 'dîner'}) ✓`
-    );
+    await scheduleMeal(selectedDay, selectedSlot, selectedMeal.id, initialCourse);
+    const msg = `${selectedMeal.name} ${currentSlotMeal ? 'modifié' : 'planifié'} pour ${
+      currentDayObj.fullLabel
+    } (${selectedSlot === 'lunch' ? 'déjeuner' : 'dîner'}) ✓`;
+    setSavedNotice(msg);
+    toast.success(msg);
   };
 
   /* SCRUM-18: Remove a planned meal from the selected day & slot */
   const handleRemovePlanned = async () => {
     if (!currentSlotMeal) return;
     const removedName = currentSlotMeal.name;
-    await removePlannedMeal(selectedDay, selectedSlot);
-    setSavedNotice(
-      `${removedName} retiré du ${currentDayObj.fullLabel} (${
-        selectedSlot === 'lunch' ? 'déjeuner' : 'dîner'
-      }).`
-    );
+    await removePlannedMeal(selectedDay, selectedSlot, initialCourse);
+    const msg = `${removedName} retiré du ${currentDayObj.fullLabel} (${
+      selectedSlot === 'lunch' ? 'déjeuner' : 'dîner'
+    }).`;
+    setSavedNotice(msg);
+    toast.warning(msg);
   };
 
   return (
-    <div className="plan-page">
-
-      <main className="plan-main">
+    <AppLayout canvasClass="app-canvas--warm">
+      <div className="plan-main">
         {/* Left/Center Main Area */}
         <div className="plan-left-area">
           <div className="plan-header">
@@ -228,16 +228,10 @@ const PlanMeal = () => {
                 )}
               </div>
 
-              {/* AI Proposals */}
+              {/* Suggestions */}
               <div className="plan-ai-section">
                 <div className="plan-ai-header">
-                  <h3>L&apos;IA propose aussi</h3>
-                  <img
-                    src={stickerRobot}
-                    alt=""
-                    className="plan-robot-sticker"
-                    aria-hidden="true"
-                  />
+                  <h3>Suggestions de repas</h3>
                 </div>
 
                 <div className="plan-ai-grid">
@@ -362,8 +356,8 @@ const PlanMeal = () => {
             })}
           </div>
         </aside>
-      </main>
-    </div>
+      </div>
+    </AppLayout>
   );
 };
 

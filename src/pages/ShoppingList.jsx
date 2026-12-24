@@ -1,136 +1,223 @@
 /**
- * ShoppingList.jsx — TP5 §6.3 Liste de courses
- * Route: "/shopping" — articles groupés, case à cocher, sélecteur 2 / 4 / 6 personnes.
- * Quantités de base pour 2 personnes, multipliées selon le sélecteur.
+ * ShoppingList.jsx — Liste de courses regroupée (TP5 Section 6.3 + Backlog)
+ * Route: "/shopping-list"
  */
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import AppLayout from '../components/AppLayout';
+import { useMeals, WEEK_DAYS } from '../context/MealsContext';
 import { useToast } from '../context/ToastContext';
-import { MOCK_SHOPPING_LIST } from '../data/mockData';
-import { TrashIcon, RefreshIcon, CalendarIcon, UsersIcon } from '../assets/icons';
-import stickerCheck from '../assets/images/sticker-check.png';
-import '../styles/Menu.css';
+import {
+  ShoppingCartIcon,
+  CheckIcon,
+  PrinterIcon,
+  RefreshIcon,
+  UsersIcon,
+} from '../assets/icons';
+import '../styles/MemberPages.css';
 
-const PEOPLE_OPTIONS = [2, 4, 6];
-
-const formatQty = (qty, unit, factor) => {
-  const v = qty * factor;
-  if (unit === 'g' && v >= 1000) return `${(v / 1000).toLocaleString('fr-FR')} kg`;
-  return `${v.toLocaleString('fr-FR')} ${unit}`;
+const categorizeIngredient = (name) => {
+  const lower = name.toLowerCase();
+  if (/(carotte|courgette|tomate|poivron|navet|oignon|citron|coriandre|persil)/.test(lower)) {
+    return 'Légumes & Herbes';
+  }
+  if (/(poulet|viande|bœuf|boeuf|thon)/.test(lower)) {
+    return 'Viandes & Poissons';
+  }
+  if (/(semoule|frik|rechta|pâtes|pois chiches|dattes|olive)/.test(lower)) {
+    return 'Épicerie & Féculents';
+  }
+  if (/(beurre|mozzarella|miel|amande|safran|hanout|fleur)/.test(lower)) {
+    return 'Épices, Laitier & Sucré';
+  }
+  return 'Autres ingrédients';
 };
 
 const ShoppingList = () => {
+  const navigate = useNavigate();
+  const { weekPlan, getMealById } = useMeals();
   const toast = useToast();
-  const [people, setPeople] = useState(4);
-  const [groups, setGroups] = useState(MOCK_SHOPPING_LIST);
-  const [checked, setChecked] = useState({});
 
-  const factor = people / 2;
-  const allItems = groups.flatMap((g) => g.items);
-  const doneCount = allItems.filter((i) => checked[i.id]).length;
+  const [servings, setServings] = useState(4);
+  const [checkedMap, setCheckedMap] = useState({});
 
-  const toggle = (id) => setChecked((c) => ({ ...c, [id]: !c[id] }));
+  const groupedItems = useMemo(() => {
+    const unique = new Map();
 
-  const removeChecked = () => {
-    setGroups((gs) =>
-      gs
-        .map((g) => ({ ...g, items: g.items.filter((i) => !checked[i.id]) }))
-        .filter((g) => g.items.length > 0)
-    );
-    toast.success(`${doneCount} article(s) retiré(s) de la liste.`);
-    setChecked({});
+    WEEK_DAYS.forEach((day) => {
+      const slotData = weekPlan[day.id] || {};
+      const ids = [
+        slotData.lunch,
+        slotData.dinner,
+        slotData.lunchCourses?.entree,
+        slotData.lunchCourses?.plat,
+        slotData.lunchCourses?.dessert,
+        slotData.dinnerCourses?.entree,
+        slotData.dinnerCourses?.plat,
+        slotData.dinnerCourses?.dessert,
+      ].filter(Boolean);
+
+      ids.forEach((mealId) => {
+        const meal = getMealById(mealId);
+        (meal?.ingredients || []).forEach((ing) => {
+          const key = ing.trim().toLowerCase();
+          if (!unique.has(key)) {
+            unique.set(key, {
+              key,
+              name: ing,
+              group: categorizeIngredient(ing),
+              meals: new Set([meal.name]),
+            });
+          } else {
+            unique.get(key).meals.add(meal.name);
+          }
+        });
+      });
+    });
+
+    const groups = {};
+    unique.forEach((item) => {
+      if (!groups[item.group]) groups[item.group] = [];
+      groups[item.group].push({
+        ...item,
+        mealsList: Array.from(item.meals),
+      });
+    });
+
+    return Object.entries(groups);
+  }, [weekPlan, getMealById]);
+
+  const totalItems = useMemo(
+    () => groupedItems.reduce((acc, [, items]) => acc + items.length, 0),
+    [groupedItems]
+  );
+
+  const checkedCount = useMemo(
+    () =>
+      groupedItems.reduce(
+        (acc, [, items]) => acc + items.filter((i) => checkedMap[i.key]).length,
+        0
+      ),
+    [groupedItems, checkedMap]
+  );
+
+  const toggleItem = (key) => {
+    setCheckedMap((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const reset = () => {
-    setGroups(MOCK_SHOPPING_LIST);
-    setChecked({});
-    toast.info('Liste de courses régénérée à partir du menu de la semaine.');
+  const handleResetChecks = () => {
+    setCheckedMap({});
+    toast.info('Cases réinitialisées.');
   };
 
   return (
-    <div className="tp-page">
-      <header className="tp-header">
-        <div>
-          <h1 className="tp-title">
-            Liste de <span>courses</span>
-          </h1>
-          <p className="tp-subtitle">
-            Générée depuis le menu de la semaine · {doneCount} / {allItems.length} articles cochés
-          </p>
-        </div>
-        <div className="people-picker" role="radiogroup" aria-label="Nombre de personnes">
-          <UsersIcon size={16} />
-          {PEOPLE_OPTIONS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={people === n}
-              className={`people-opt${people === n ? ' active' : ''}`}
-              onClick={() => setPeople(n)}
-            >
-              {n} pers.
-            </button>
-          ))}
-        </div>
-      </header>
-
-      {allItems.length === 0 ? (
-        <div className="empty-state">
-          <img src={stickerCheck} alt="" aria-hidden="true" />
-          <h3>Votre liste est vide</h3>
-          <p>Tous les articles ont été achetés. Régénérez la liste à partir de votre menu.</p>
-          <button type="button" className="tp-btn tp-btn--primary" onClick={reset}>
-            <RefreshIcon size={16} /> Régénérer la liste
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="shop-progress" aria-hidden="true">
-            <span style={{ width: `${(doneCount / allItems.length) * 100}%` }} />
+    <AppLayout canvasClass="app-canvas--home">
+      <div className="member-page">
+        <header className="member-head">
+          <div>
+            <span className="member-kicker">
+              <ShoppingCartIcon size={14} />
+              <span>Générée depuis le menu de la semaine</span>
+            </span>
+            <h1 className="member-title">
+              Liste de <span>courses</span>
+            </h1>
+            <p className="member-subtitle">
+              {checkedCount} / {totalItems} articles cochés · Foyers de {servings} personnes
+            </p>
           </div>
 
-          <div className="shop-grid">
-            {groups.map((g) => (
-              <section key={g.group} className="tp-card shop-group">
-                <h2>
-                  {g.group} <span>{g.items.length}</span>
-                </h2>
-                <ul>
-                  {g.items.map((item) => (
-                    <li key={item.id}>
-                      <label className={`shop-item${checked[item.id] ? ' done' : ''}`}>
-                        <input
-                          type="checkbox"
-                          checked={!!checked[item.id]}
-                          onChange={() => toggle(item.id)}
-                        />
-                        <span className="shop-name">{item.name}</span>
-                        <span className="shop-qty">{formatQty(item.qty, item.unit, factor)}</span>
-                      </label>
-                    </li>
-                  ))}
+          <div className="shopping-head-actions no-print">
+            <div className="servings-selector" role="group" aria-label="Nombre de personnes">
+              <span className="servings-label">
+                <UsersIcon size={15} />
+                <span>Personnes :</span>
+              </span>
+              {[2, 4, 6].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={`servings-pill${servings === n ? ' active' : ''}`}
+                  onClick={() => {
+                    setServings(n);
+                    toast.info(`Liste adaptée pour ${n} personnes.`);
+                  }}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+
+            <button type="button" className="btn-member-ghost" onClick={handleResetChecks}>
+              <RefreshIcon size={15} />
+              <span>Décocher</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn-member-primary"
+              onClick={() => window.print()}
+            >
+              <PrinterIcon size={15} />
+              <span>Imprimer</span>
+            </button>
+          </div>
+        </header>
+
+        {totalItems === 0 ? (
+          <div className="member-empty-card">
+            <ShoppingCartIcon size={32} />
+            <h2>Aucun ingrédient à acheter</h2>
+            <p>Planifiez des repas dans votre semaine pour générer automatiquement la liste de courses.</p>
+            <button
+              type="button"
+              className="btn-member-primary"
+              onClick={() => navigate('/calendar')}
+            >
+              Aller au menu de la semaine
+            </button>
+          </div>
+        ) : (
+          <div className="shopping-groups-grid">
+            {groupedItems.map(([groupName, items]) => (
+              <section key={groupName} className="shopping-group-card">
+                <div className="shopping-group-head">
+                  <h2>{groupName}</h2>
+                  <span>{items.length} article(s)</span>
+                </div>
+
+                <ul className="shopping-list">
+                  {items.map((item) => {
+                    const isChecked = Boolean(checkedMap[item.key]);
+                    return (
+                      <li key={item.key}>
+                        <label className={`shopping-item${isChecked ? ' checked' : ''}`}>
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleItem(item.key)}
+                            className="sr-only-input"
+                          />
+                          <span className={`shopping-checkbox${isChecked ? ' checked' : ''}`} aria-hidden="true">
+                            {isChecked && <CheckIcon size={12} />}
+                          </span>
+                          <div className="shopping-item-text">
+                            <strong>{item.name}</strong>
+                            <small>
+                              Pour {servings} pers. · {item.mealsList.join(', ')}
+                            </small>
+                          </div>
+                        </label>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             ))}
           </div>
-
-          <div className="tp-actions shop-footer">
-            <Link to="/calendar" className="tp-btn tp-btn--ghost">
-              <CalendarIcon size={16} /> Voir le menu
-            </Link>
-            <button
-              type="button"
-              className="tp-btn tp-btn--danger"
-              onClick={removeChecked}
-              disabled={doneCount === 0}
-            >
-              <TrashIcon size={16} /> Retirer les articles cochés
-            </button>
-          </div>
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    </AppLayout>
   );
 };
 
