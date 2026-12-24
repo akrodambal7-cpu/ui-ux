@@ -32,7 +32,7 @@
   gap: 6px;
   padding: 5px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--color-surface-soft);
   color: var(--color-primary);
   font-size: 12.5px;
   font-weight: var(--fw-bold);
@@ -110,7 +110,7 @@
 
 .admin-kpi-card--orange {
   background: var(--gradient-orange-card-diag);
-  color: var(--color-white);
+  color: var(--color-on-accent);
 }
 
 .admin-kpi-card--orange span {
@@ -118,14 +118,14 @@
 }
 
 .admin-kpi-card--orange strong {
-  color: var(--color-white);
+  color: var(--color-on-accent);
 }
 
 .admin-notice {
   margin-top: 16px;
   padding: 10px 18px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--color-card-soft);
   color: var(--color-ink);
   font-size: 13.5px;
   font-weight: var(--fw-semibold);
@@ -183,7 +183,7 @@
 
 .admin-btn-primary {
   background: var(--color-primary);
-  color: var(--color-white);
+  color: var(--color-on-accent);
 }
 
 .admin-btn-secondary {
@@ -209,12 +209,12 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-ink-muted);
-  border-bottom: 1px solid #EFEAE0;
+  border-bottom: 1px solid var(--color-table-border);
 }
 
 .admin-table td {
   padding: 14px;
-  border-bottom: 1px solid #F5F1EA;
+  border-bottom: 1px solid var(--color-table-border);
   color: var(--color-ink);
 }
 
@@ -238,8 +238,8 @@
 }
 
 .status-on {
-  background: rgba(143, 191, 122, 0.28);
-  color: #2D5A1E;
+  background: var(--toast-success-bg);
+  color: var(--toast-success-ink);
 }
 
 .status-off {
@@ -262,7 +262,7 @@
 
 .admin-icon-btn.danger:hover {
   background: var(--color-danger);
-  color: var(--color-white);
+  color: var(--color-on-accent);
 }
 
 /* ── Meals & Plan Lists ───────────────────────────────────── */
@@ -370,4 +370,200 @@
   .admin-kpi-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ── TP5 Admin Shortcuts, CRUD & Activity Log ─────────────── */
+.admin-shortcuts-grid {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.admin-shortcut-card {
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-surface-solid);
+  color: var(--color-ink);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-card-sm);
+}
+
+.admin-shortcut-card:hover {
+  border-color: var(--color-primary);
+}
+
+.admin-shortcut-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-sprint-badge-bg);
+  color: var(--color-primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.admin-shortcut-card strong {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.admin-shortcut-card span:last-child {
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.admin-search-mini {
+  background: var(--color-beige-circle);
+  border-radius: var(--radius-full);
+  padding: 0 14px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-search-mini input {
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  outline: none;
+  font-size: var(--text-sm);
+  min-width: 180px;
+}
+
+.admin-crud-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.admin-crud-form input {
+  flex: 1;
+  min-width: 180px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-input-border);
+  background: var(--color-beige-circle);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.admin-empty-state {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--color-ink-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.activity-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.activity-select-wrap {
+  background: var(--color-beige-circle);
+  border-radius: var(--radius-full);
+  padding: 6px 12px;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: var(--fw-semibold);
+}
+
+.activity-select-wrap select {
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: var(--fw-bold);
+  outline: none;
+}
+
+.action-badge {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-bold);
+}
+
+.action-badge--create {
+  background: var(--toast-success-bg);
+  color: var(--toast-success-ink);
+}
+
+.action-badge--update {
+  background: var(--toast-info-bg);
+  color: var(--toast-info-ink);
+}
+
+.action-badge--delete {
+  background: var(--toast-error-bg);
+  color: var(--toast-error-ink);
+}
+
+.activity-pagination {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.page-btn {
+  border: 1px solid var(--color-input-border);
+  background: var(--color-beige-circle);
+  color: var(--color-ink);
+  padding: 8px 14px;
+  min-height: 40px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.page-numbers {
+  display: flex;
+  gap: 6px;
+}
+
+.page-num-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: var(--color-beige-circle);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+
+.page-num-btn.active {
+  background: var(--color-primary);
+  color: #FFFFFF;
 }

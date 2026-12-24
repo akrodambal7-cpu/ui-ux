@@ -133,7 +133,7 @@
   margin-top: 10px;
   font-size: 34px;
   font-weight: var(--fw-bold);
-  color: var(--color-white);
+  color: var(--color-on-accent);
   line-height: 1.12;
   letter-spacing: -0.02em;
 }
@@ -201,7 +201,7 @@
 }
 
 .meal-slot-time--dark {
-  color: rgba(31, 36, 32, 0.75);
+  color: var(--color-ink-muted);
 }
 
 .meal-slot-title--dark {
@@ -213,7 +213,7 @@
   margin-top: 14px;
   font-size: 14.5px;
   line-height: 1.45;
-  color: rgba(31, 36, 32, 0.75);
+  color: var(--color-ink-muted);
 }
 
 .dinner-actions {
@@ -320,7 +320,7 @@
 
 .shortcut-icon--orange {
   background: var(--color-primary);
-  color: var(--color-white);
+  color: var(--color-on-accent);
 }
 
 .shortcut-icon--beige {
@@ -483,5 +483,45 @@
     height: 200px;
     right: 12px;
     bottom: 12px;
+  }
+}
+
+/* ── Figcraft W01 Weekly KPI Strip & 375px Polish ─────────── */
+.home-kpi-strip {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-kpi-pill {
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-card-sm);
+}
+
+.home-kpi-pill strong {
+  display: block;
+  font-size: var(--text-xl);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+}
+
+.home-kpi-pill span {
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+  font-weight: var(--fw-medium);
+}
+
+@media (max-width: 680px) {
+  .home-main {
+    padding: 0;
+    margin-top: 8px;
+  }
+
+  .home-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
