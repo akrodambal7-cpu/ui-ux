@@ -351,6 +351,50 @@
   cursor: pointer;
 }
 
+.admin-inline-form {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-user-form {
+  justify-content: flex-start;
+  margin-bottom: 18px;
+}
+
+.admin-input {
+  height: 40px;
+  min-width: 0;
+  padding: 0 16px;
+  border-radius: 20px;
+  border: 1.5px solid var(--color-input-border);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-size: 13.5px;
+}
+
+.admin-nutrient {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--color-ink-muted);
+}
+
+.admin-nutrient .admin-input {
+  width: 110px;
+}
+
+.admin-nutrient-hint {
+  margin-bottom: 14px;
+}
+
+.admin-inline-form {
+  align-items: flex-end;
+}
+
 .admin-empty {
   color: var(--color-ink-muted);
   font-size: 14px;

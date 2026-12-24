@@ -7,16 +7,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import Navbar from '../components/Navbar';
+import AdminEntityPanel, { ENTITIES } from '../components/AdminEntityPanel';
+import AdminUserForm from '../components/AdminUserForm';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useMeals, WEEK_DAYS } from '../context/MealsContext';
 import { generateRandomEmptySlots } from '../utils/randomMenuGenerator';
 import {
-  ShieldIcon,
-  UsersIcon,
-  UtensilsIcon,
-  CalendarIcon,
   PlusIcon,
   PencilIcon,
   TrashIcon,
@@ -25,9 +23,27 @@ import {
 } from '../assets/icons';
 import '../styles/Admin.css';
 
-const Admin = () => {
+const SECTION_TITLES = {
+  dashboard: ['Tableau de bord', 'Admin'],
+  users: ['Gestion des', 'utilisateurs'],
+  meals: ['Catalogue des', 'repas'],
+  categories: ['Gestion des', 'catégories'],
+  ingredients: ['Gestion des', 'ingrédients'],
+  tags: ['Gestion des', 'tags'],
+  allergens: ['Gestion des', 'allergènes'],
+};
+
+/** Classe un message en succès / avertissement / erreur pour le toast. */
+const toastTypeOf = (msg) => {
+  if (/^Erreur/i.test(msg)) return 'error';
+  if (/Impossible|existe déjà/i.test(msg)) return 'warning';
+  return 'success';
+};
+
+const Admin = ({ section = 'dashboard' }) => {
   const navigate = useNavigate();
-  const { user, profile, logout } = useAuth();
+  const { user } = useAuth();
+  const toast = useToast();
   const {
     meals,
     weekPlan,
@@ -39,11 +55,10 @@ const Admin = () => {
     clearWeekPlan,
   } = useMeals();
 
-  const [tab, setTab] = useState('users'); // 'users' | 'meals' | 'plan'
+  const tab = section; // piloté par la route (sidebar Admin)
+  const [userForm, setUserForm] = useState(null); // null | { user: object | null }
   const [usersList, setUsersList] = useState([]);
-  const [notice, setNotice] = useState('');
-
-  const username = profile?.displayName || 'Admin';
+  const setNotice = (msg) => toast.show(msg, toastTypeOf(msg));
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -75,9 +90,10 @@ const Admin = () => {
 
   const handleDeleteUser = async (u) => {
     if (u.id === user?.uid) {
-      setNotice('Impossible de supprimer votre propre session active.');
+      toast.error('Impossible de supprimer votre propre session active.');
       return;
     }
+    if (!window.confirm(`Supprimer ${u.displayName || u.email} ?`)) return;
     await deleteDoc(doc(db, 'users', u.id));
     setNotice(`Utilisateur ${u.displayName || u.email} supprimé de Firestore.`);
   };
@@ -94,56 +110,19 @@ const Admin = () => {
 
   return (
     <div className="admin-page">
-      <Navbar username={username} onLogout={logout} />
 
       <main className="admin-main">
         {/* Header */}
         <header className="admin-header">
           <div>
-            <div className="admin-kicker">
-              <ShieldIcon size={15} />
-              <span>Espace Administration · SCRUM-50</span>
-            </div>
             <h1 className="admin-title">
-              Tableau de bord <span>Admin</span>
+              {SECTION_TITLES[tab][0]} <span>{SECTION_TITLES[tab][1]}</span>
             </h1>
-          </div>
-
-          <div className="admin-tab-bar" role="tablist" aria-label="Sections Admin">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'users'}
-              className={`admin-tab${tab === 'users' ? ' active' : ''}`}
-              onClick={() => setTab('users')}
-            >
-              <UsersIcon size={15} />
-              <span>Utilisateurs ({usersList.length})</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'meals'}
-              className={`admin-tab${tab === 'meals' ? ' active' : ''}`}
-              onClick={() => setTab('meals')}
-            >
-              <UtensilsIcon size={15} />
-              <span>Catalogue ({meals.length})</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'plan'}
-              className={`admin-tab${tab === 'plan' ? ' active' : ''}`}
-              onClick={() => setTab('plan')}
-            >
-              <CalendarIcon size={15} />
-              <span>Planning ({plannedCount}/14)</span>
-            </button>
           </div>
         </header>
 
         {/* KPI Cards */}
+        {tab === 'dashboard' && (
         <section className="admin-kpi-grid" aria-label="Statistiques globales">
           <article className="admin-kpi-card admin-kpi-card--orange">
             <span>Utilisateurs inscrits</span>
@@ -162,11 +141,6 @@ const Admin = () => {
             <strong>Firestore ✓</strong>
           </article>
         </section>
-
-        {notice && (
-          <p className="admin-notice" role="status">
-            {notice}
-          </p>
         )}
 
         {/* TAB 1: USERS MANAGEMENT */}
@@ -174,10 +148,24 @@ const Admin = () => {
           <section className="admin-panel" aria-label="Gestion des utilisateurs">
             <div className="admin-panel-head">
               <h2>Gestion des utilisateurs</h2>
-              <span className="admin-panel-hint">
-                Collection Firestore <code>users</code>
-              </span>
+              <button
+                type="button"
+                className="admin-btn-primary"
+                onClick={() => setUserForm({ user: null })}
+              >
+                <PlusIcon size={14} />
+                <span>Nouvel utilisateur</span>
+              </button>
             </div>
+
+            {userForm && (
+              <AdminUserForm
+                key={userForm.user?.id || 'new'}
+                user={userForm.user}
+                onDone={() => setUserForm(null)}
+                onNotice={setNotice}
+              />
+            )}
 
             {usersList.length === 0 ? (
               <p className="admin-empty">Aucun utilisateur enregistré pour le moment.</p>
@@ -229,6 +217,14 @@ const Admin = () => {
                           </button>
                         </td>
                         <td>
+                          <button
+                            type="button"
+                            className="admin-icon-btn"
+                            onClick={() => setUserForm({ user: u })}
+                            aria-label={`Modifier ${u.displayName || u.email}`}
+                          >
+                            <PencilIcon size={14} />
+                          </button>{' '}
                           <button
                             type="button"
                             className="admin-icon-btn danger"
@@ -312,8 +308,12 @@ const Admin = () => {
           </section>
         )}
 
+        {ENTITIES[tab] && (
+          <AdminEntityPanel key={tab} entity={tab} onNotice={setNotice} />
+        )}
+
         {/* TAB 3: WEEKLY PLAN MANAGEMENT */}
-        {tab === 'plan' && (
+        {tab === 'dashboard' && (
           <section className="admin-panel" aria-label="Gestion du planning">
             <div className="admin-panel-head">
               <h2>Supervision du planning hebdomadaire</h2>
