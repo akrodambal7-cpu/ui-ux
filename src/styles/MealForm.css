@@ -125,8 +125,8 @@
   height: 340px;
   max-width: 100%;
   border-radius: 50%;
-  border: 2px dashed rgba(31, 36, 32, 0.22);
-  background: rgba(255, 255, 255, 0.36);
+  border: 2px dashed var(--color-dashed-border);
+  background: var(--color-slot-empty-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -137,7 +137,7 @@
 }
 
 .upload-dropzone:hover {
-  background: rgba(255, 255, 255, 0.52);
+  background: var(--color-surface-soft);
   border-color: var(--color-primary);
 }
 
@@ -346,7 +346,7 @@
   border-radius: 28px;
   border: none;
   background: var(--gradient-ai-sparkle);
-  color: var(--color-white);
+  color: var(--color-on-accent);
   font-size: 14.5px;
   font-weight: var(--fw-semibold);
   display: inline-flex;
@@ -401,37 +401,6 @@
   line-height: 1.5;
 }
 
-.ingredient-grams {
-  width: 64px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid var(--color-input-border);
-  background: var(--color-white);
-  color: var(--color-ink);
-  font-size: 13px;
-}
-
-.nutrition-totals {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 10px;
-}
-
-.nutrition-total {
-  display: flex;
-  flex-direction: column;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--color-white);
-  color: var(--color-ink);
-}
-
-.nutrition-total span {
-  font-size: 12px;
-  color: var(--color-ink-muted);
-}
-
 /* Ingredients Chips */
 .ingredients-wrap {
   display: flex;
@@ -471,8 +440,8 @@
   height: 40px;
   padding: 0 18px;
   border-radius: 20px;
-  border: 1.5px dashed rgba(31, 36, 32, 0.25);
-  background: rgba(255, 255, 255, 0.45);
+  border: 1.5px dashed var(--color-dashed-border);
+  background: var(--color-slot-empty-bg);
   color: var(--color-ink);
   font-size: 14px;
   font-weight: var(--fw-semibold);
@@ -497,6 +466,8 @@
   width: 110px;
   border: none;
   outline: none;
+  background: transparent;
+  color: var(--color-ink);
   font-size: 13.5px;
 }
 

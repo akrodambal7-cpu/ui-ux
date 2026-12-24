@@ -1,192 +1,321 @@
 /**
- * Navbar.jsx
- * @author chaimaa (SCRUM-35 / SCRUM-47 Scrum Master, Home, Navbar & Admin)
- * Floating glassmorphism pill navbar linked to all Sprint 1 & Sprint 2 routes.
+ * Navbar.jsx — Topbar & Role-based Navigation Shell (TP5 Section 1, 2 & 8 + repito.figcraft)
  */
-import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import RepitoLogo from '../assets/RepitoLogo';
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { useTheme } from '../context/ThemeContext';
 import {
-  HomeIcon,
-  UtensilsIcon,
-  GridIcon,
-  CalendarIcon,
-  ShieldIcon,
-  UsersIcon,
+  ArrowLeftIcon,
+  BellIcon,
+  SunIcon,
+  MoonIcon,
   UserIcon,
+  ShieldIcon,
   LogOutIcon,
   MenuIcon,
   XIcon,
+  ChevronRightIcon,
+  ClockIcon,
 } from '../assets/icons';
 import '../styles/Navbar.css';
 
-const NAV_ITEMS = [
-  { key: 'home', label: 'Accueil', path: '/home', icon: HomeIcon },
-  { key: 'meals', label: 'Mes repas', path: '/meals', icon: UtensilsIcon },
-  { key: 'calendar', label: 'Calendrier', path: '/calendar', icon: GridIcon },
-  { key: 'plan', label: 'Planifier', path: '/plan', icon: CalendarIcon },
-  { key: 'admin', label: 'Admin', path: '/admin', icon: ShieldIcon },
-  { key: 'team', label: 'Équipe', path: '/team', icon: UsersIcon },
-];
+const ROUTE_BREADCRUMBS = {
+  '/home': [{ label: 'Accueil', path: '/home' }, { label: 'Tableau de bord' }],
+  '/calendar': [{ label: 'Accueil', path: '/home' }, { label: 'Menu de la semaine' }],
+  '/plan': [
+    { label: 'Accueil', path: '/home' },
+    { label: 'Menu de la semaine', path: '/calendar' },
+    { label: 'Planifier un repas' },
+  ],
+  '/random': [
+    { label: 'Accueil', path: '/home' },
+    { label: 'Menu de la semaine', path: '/calendar' },
+    { label: 'Mode aléatoire' },
+  ],
+  '/meals': [{ label: 'Accueil', path: '/home' }, { label: 'Repas' }],
+  '/meals/new': [
+    { label: 'Accueil', path: '/home' },
+    { label: 'Repas', path: '/meals' },
+    { label: 'Nouveau repas' },
+  ],
+  '/history': [{ label: 'Accueil', path: '/home' }, { label: 'Historique' }],
+  '/shopping-list': [{ label: 'Accueil', path: '/home' }, { label: 'Liste de courses' }],
+  '/team': [{ label: 'Accueil', path: '/home' }, { label: 'Mon groupe' }],
+  '/profile': [{ label: 'Accueil', path: '/home' }, { label: 'Mon profil' }],
+  '/admin': [{ label: 'Admin', path: '/admin' }, { label: 'Tableau de bord' }],
+  '/admin/users': [{ label: 'Admin', path: '/admin' }, { label: 'Utilisateurs' }],
+  '/admin/meals': [{ label: 'Admin', path: '/admin' }, { label: 'Repas' }],
+  '/admin/categories': [{ label: 'Admin', path: '/admin' }, { label: 'Catégories' }],
+  '/admin/ingredients': [{ label: 'Admin', path: '/admin' }, { label: 'Ingrédients' }],
+  '/admin/tags': [{ label: 'Admin', path: '/admin' }, { label: 'Tags' }],
+  '/admin/allergens': [{ label: 'Admin', path: '/admin' }, { label: 'Allergènes' }],
+  '/admin/activity': [{ label: 'Admin', path: '/admin' }, { label: "Journal d'activité" }],
+};
 
-const Navbar = ({ username = 'Utilisateur', onLogout }) => {
+const getBreadcrumbs = (pathname) => {
+  if (ROUTE_BREADCRUMBS[pathname]) return ROUTE_BREADCRUMBS[pathname];
+  if (pathname.startsWith('/meals/edit/')) {
+    return [
+      { label: 'Accueil', path: '/home' },
+      { label: 'Repas', path: '/meals' },
+      { label: 'Modifier un repas' },
+    ];
+  }
+  if (pathname.startsWith('/meals/')) {
+    return [
+      { label: 'Accueil', path: '/home' },
+      { label: 'Repas', path: '/meals' },
+      { label: 'Fiche repas' },
+    ];
+  }
+  return [{ label: 'Repito' }];
+};
+
+const Navbar = ({
+  username: propUsername,
+  onLogout: propOnLogout,
+  sidebarOpen = false,
+  onToggleSidebar,
+}) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { profile, role, isAdmin, logout, switchRole, expireSessionNow } = useAuth();
+  const toast = useToast();
+  const { isDark, toggleTheme } = useTheme();
+
+  const [bellOpen, setBellOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const bellRef = useRef(null);
+  const userRef = useRef(null);
 
+  const username = propUsername || profile?.displayName || 'Utilisateur';
   const initial = (username?.trim()?.[0] || 'U').toUpperCase();
+  const breadcrumbs = getBreadcrumbs(location.pathname);
 
-  const isRouteActive = (path) => {
-    if (path === '/meals') return location.pathname.startsWith('/meals');
-    return location.pathname === path;
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (bellRef.current && !bellRef.current.contains(e.target)) {
+        setBellOpen(false);
+      }
+      if (userRef.current && !userRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  const handleLogout = async () => {
+    setUserMenuOpen(false);
+    if (propOnLogout) {
+      await propOnLogout();
+    } else {
+      await logout();
+    }
+    toast.info('Vous avez été déconnecté.');
+    navigate('/login');
   };
 
-  const handleGo = (path) => {
-    navigate(path);
-    setMenuOpen(false);
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate(isAdmin ? '/admin' : '/home');
+    }
+  };
+
+  const handleSwitchRole = () => {
+    const next = isAdmin ? 'Membre' : 'Admin';
+    switchRole(next);
     setUserMenuOpen(false);
+    toast.info(`Rôle actif : ${next}`);
+    navigate(next === 'Admin' ? '/admin' : '/home');
+  };
+
+  const handleSimulateExpired = () => {
+    setUserMenuOpen(false);
+    expireSessionNow();
+    navigate('/calendar');
   };
 
   return (
-    <header className="navbar-outer">
-      <nav className="navbar-pill" aria-label="Navigation principale">
+    <header className="app-topbar no-print">
+      <div className="topbar-left">
+        {onToggleSidebar && (
+          <button
+            type="button"
+            className="topbar-burger"
+            onClick={onToggleSidebar}
+            aria-label={sidebarOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-expanded={sidebarOpen}
+          >
+            {sidebarOpen ? <XIcon size={20} /> : <MenuIcon size={20} />}
+          </button>
+        )}
+
         <button
           type="button"
-          className="nav-brand"
-          onClick={() => handleGo('/home')}
-          aria-label="Repito Accueil"
+          className="topbar-back-btn"
+          onClick={handleBack}
+          aria-label="Retour à la page précédente"
         >
-          <RepitoLogo variant="orange" size={44} />
-          <span className="nav-brand-name">Repito</span>
+          <ArrowLeftIcon size={16} />
+          <span>Retour</span>
         </button>
 
-        <ul className="nav-center-links">
-          {NAV_ITEMS.map(({ key, label, path, icon: IconCmp }) => {
-            const isActive = isRouteActive(path);
+        <nav className="topbar-breadcrumb" aria-label="Fil d'Ariane">
+          {breadcrumbs.map((crumb, idx) => {
+            const isLast = idx === breadcrumbs.length - 1;
             return (
-              <li key={key}>
-                <button
-                  type="button"
-                  className={`nav-item${isActive ? ' active' : ''}`}
-                  onClick={() => handleGo(path)}
-                  aria-current={isActive ? 'page' : undefined}
-                >
-                  <IconCmp size={16} />
-                  <span>{label}</span>
-                </button>
-              </li>
+              <span key={crumb.label} className="breadcrumb-segment">
+                {idx > 0 && (
+                  <ChevronRightIcon size={14} className="breadcrumb-sep" />
+                )}
+                {crumb.path && !isLast ? (
+                  <Link to={crumb.path} className="breadcrumb-link">
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  <span className="breadcrumb-current" aria-current="page">
+                    {crumb.label}
+                  </span>
+                )}
+              </span>
             );
           })}
-        </ul>
+        </nav>
+      </div>
 
-        <div className="nav-right-controls">
+      <div className="topbar-right">
+        <span className={`topbar-role-badge topbar-role-badge--${isAdmin ? 'admin' : 'member'}`}>
+          {role}
+        </span>
+
+        <button
+          type="button"
+          className="topbar-icon-btn"
+          onClick={toggleTheme}
+          title={isDark ? 'Passer au thème clair' : 'Passer au thème sombre'}
+          aria-label={isDark ? 'Passer au thème clair' : 'Passer au thème sombre'}
+        >
+          {isDark ? <SunIcon size={18} /> : <MoonIcon size={18} />}
+        </button>
+
+        <div className="topbar-dropdown-wrap" ref={bellRef}>
           <button
             type="button"
-            className={`nav-help-pill${
-              location.pathname === '/profile' ? ' active-profile' : ''
-            }`}
-            onClick={() => handleGo('/profile')}
+            className="topbar-icon-btn topbar-bell-btn"
+            onClick={() => setBellOpen((o) => !o)}
+            aria-label="Notifications"
+            aria-expanded={bellOpen}
           >
-            <UserIcon size={16} />
-            <span>Profil</span>
+            <BellIcon size={18} />
+            {toast.unreadCount > 0 && (
+              <span className="topbar-badge">{toast.unreadCount}</span>
+            )}
           </button>
 
-          <div className="nav-avatar-wrap">
-            <button
-              type="button"
-              className="nav-avatar-btn"
-              onClick={() => setUserMenuOpen((o) => !o)}
-              aria-label={`Compte ${username}`}
-              aria-expanded={userMenuOpen}
-            >
-              {initial}
-            </button>
-
-            {userMenuOpen && (
-              <div className="nav-user-dropdown" role="menu">
-                <div className="nav-user-info">
-                  <strong>{username}</strong>
-                </div>
+          {bellOpen && (
+            <div className="topbar-popover topbar-notif-popover" role="dialog" aria-label="Notifications récentes">
+              <div className="popover-head">
+                <strong>Notifications</strong>
                 <button
                   type="button"
-                  className="nav-dropdown-item"
-                  onClick={() => handleGo('/profile')}
-                  role="menuitem"
+                  className="popover-link-btn"
+                  onClick={toast.markAllRead}
                 >
-                  <UserIcon size={15} />
-                  <span>Mon profil</span>
-                </button>
-                <button
-                  type="button"
-                  className="nav-dropdown-item"
-                  onClick={() => handleGo('/admin')}
-                  role="menuitem"
-                >
-                  <ShieldIcon size={15} />
-                  <span>Espace Admin</span>
-                </button>
-                <button
-                  type="button"
-                  className="nav-dropdown-logout"
-                  onClick={onLogout}
-                  role="menuitem"
-                >
-                  <LogOutIcon size={15} />
-                  <span>Se déconnecter</span>
+                  Tout marquer lu
                 </button>
               </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="nav-hamburger"
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? <XIcon size={20} /> : <MenuIcon size={20} />}
-          </button>
+              <div className="notif-list">
+                {toast.notifications.length === 0 ? (
+                  <p className="notif-empty">Aucune notification récente.</p>
+                ) : (
+                  toast.notifications.slice(0, 6).map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      className={`notif-item${n.read ? '' : ' unread'}`}
+                      onClick={() => toast.markOneRead(n.id)}
+                    >
+                      <span className={`notif-dot notif-dot--${n.type}`} aria-hidden="true" />
+                      <div className="notif-text">
+                        <strong>{n.title}</strong>
+                        <p>{n.message}</p>
+                        <small>{n.time}</small>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
         </div>
-      </nav>
 
-      {menuOpen && (
-        <div className="nav-mobile-drawer" role="menu">
-          {NAV_ITEMS.map(({ key, label, path, icon: IconCmp }) => (
-            <button
-              key={key}
-              type="button"
-              className={`nav-mobile-item${isRouteActive(path) ? ' active' : ''}`}
-              onClick={() => handleGo(path)}
-              role="menuitem"
-            >
-              <IconCmp size={18} />
-              <span>{label}</span>
-            </button>
-          ))}
+        <div className="topbar-dropdown-wrap" ref={userRef}>
           <button
             type="button"
-            className={`nav-mobile-item${
-              location.pathname === '/profile' ? ' active' : ''
-            }`}
-            onClick={() => handleGo('/profile')}
-            role="menuitem"
+            className="topbar-profile-btn"
+            onClick={() => setUserMenuOpen((o) => !o)}
+            aria-label={`Profil de ${username}`}
+            aria-expanded={userMenuOpen}
           >
-            <UserIcon size={18} />
-            <span>Mon profil</span>
+            <span className="topbar-avatar">{initial}</span>
+            <span className="topbar-profile-name">{username}</span>
           </button>
-          <button
-            type="button"
-            className="nav-mobile-item"
-            onClick={onLogout}
-            role="menuitem"
-          >
-            <LogOutIcon size={18} />
-            <span>Se déconnecter</span>
-          </button>
+
+          {userMenuOpen && (
+            <div className="topbar-popover topbar-user-popover" role="menu">
+              <div className="user-popover-head">
+                <strong>{username}</strong>
+                <span>{profile?.email || 'Session Repito'}</span>
+              </div>
+              <button
+                type="button"
+                className="popover-menu-item"
+                onClick={() => {
+                  setUserMenuOpen(false);
+                  navigate('/profile');
+                }}
+                role="menuitem"
+              >
+                <UserIcon size={15} />
+                <span>Mon profil</span>
+              </button>
+              <button
+                type="button"
+                className="popover-menu-item"
+                onClick={handleSwitchRole}
+                role="menuitem"
+              >
+                <ShieldIcon size={15} />
+                <span>Passer en {isAdmin ? 'Membre' : 'Admin'}</span>
+              </button>
+              <button
+                type="button"
+                className="popover-menu-item"
+                onClick={handleSimulateExpired}
+                role="menuitem"
+              >
+                <ClockIcon size={15} />
+                <span>Tester session expirée</span>
+              </button>
+            </div>
+          )}
         </div>
-      )}
+
+        <button
+          type="button"
+          className="topbar-logout-btn"
+          onClick={handleLogout}
+          aria-label="Se déconnecter"
+        >
+          <LogOutIcon size={16} />
+          <span className="topbar-logout-label">Déconnexion</span>
+        </button>
+      </div>
     </header>
   );
 };

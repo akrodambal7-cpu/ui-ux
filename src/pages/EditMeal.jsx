@@ -4,22 +4,25 @@
  * Route: "/meals/edit/:id"
  */
 import { useState, useRef, useEffect } from 'react';
-import { useToast } from '../context/ToastContext';
 import { useNavigate, useParams } from 'react-router-dom';
+import AppLayout from '../components/AppLayout';
 import MealFormFields from '../components/MealFormFields';
+import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../context/MealsContext';
+import { useToast } from '../context/ToastContext';
 import { ArrowLeftIcon, CameraIcon, StarIcon } from '../assets/icons';
 import stickerPencil from '../assets/images/sticker-pencil.png';
 import '../styles/MealForm.css';
 
 const EditMeal = () => {
   const navigate = useNavigate();
-  const toast = useToast();
   const { id } = useParams();
   const fileInputRef = useRef(null);
-  
+  const { profile } = useAuth();
   const { getMealById, updateMeal } = useMeals();
+  const toast = useToast();
 
+  const username = profile?.displayName || 'Utilisateur';
 
   const existingMeal = getMealById(id);
 
@@ -27,10 +30,6 @@ const EditMeal = () => {
   const [category, setCategory] = useState(existingMeal?.category || 'Plat');
   const [description, setDescription] = useState(existingMeal?.description || '');
   const [ingredients, setIngredients] = useState(existingMeal?.ingredients || []);
-  const [calories, setCalories] = useState(existingMeal?.calories ?? '');
-  const [quantities, setQuantities] = useState(existingMeal?.quantities || {});
-  const [tags, setTags] = useState(existingMeal?.tags || []);
-  const [allergens, setAllergens] = useState(existingMeal?.allergens || []);
   const [photo, setPhoto] = useState(existingMeal?.image || null);
   const [error, setError] = useState('');
 
@@ -40,10 +39,6 @@ const EditMeal = () => {
       setCategory(existingMeal.category);
       setDescription(existingMeal.description || '');
       setIngredients(existingMeal.ingredients || []);
-      setCalories(existingMeal.calories ?? '');
-      setQuantities(existingMeal.quantities || {});
-      setTags(existingMeal.tags || []);
-      setAllergens(existingMeal.allergens || []);
       setPhoto(existingMeal.image || null);
     }
   }, [existingMeal]);
@@ -64,27 +59,26 @@ const EditMeal = () => {
     }
 
     if (existingMeal) {
-      updateMeal(existingMeal.id, {
-        name: name.trim(),
-        category,
-        subtitle: existingMeal.subtitle || `${category} maison`,
-        description: description.trim(),
-        ingredients,
-        quantities,
-        tags,
-        allergens,
-        calories: calories === '' ? null : Number(calories),
-        image: photo,
-      });
+      updateMeal(
+        existingMeal.id,
+        {
+          name: name.trim(),
+          category,
+          subtitle: existingMeal.subtitle || `${category} maison`,
+          description: description.trim(),
+          ingredients,
+          image: photo,
+        },
+        username
+      );
+      toast.success(`Modifications enregistrées pour « ${name.trim()} » !`);
     }
-    toast.success(`Repas « ${name.trim()} » modifié.`);
     navigate('/meals');
   };
 
   return (
-    <div className="meal-form-page">
-
-      <main className="meal-form-main">
+    <AppLayout canvasClass="app-canvas--warm">
+      <div className="meal-form-main">
         {/* Left Orange Photo Card */}
         <section className="meal-visual-card meal-visual-card--edit">
           <div className="meal-visual-clip" aria-hidden="true">
@@ -158,21 +152,13 @@ const EditMeal = () => {
             onDescriptionChange={setDescription}
             ingredients={ingredients}
             onIngredientsChange={setIngredients}
-            quantities={quantities}
-            onQuantitiesChange={setQuantities}
-            calories={calories}
-            onCaloriesChange={setCalories}
-            tags={tags}
-            onTagsChange={setTags}
-            allergens={allergens}
-            onAllergensChange={setAllergens}
             onSubmit={handleSubmit}
             submitLabel="Enregistrer les modifications"
             error={error}
           />
         </section>
-      </main>
-    </div>
+      </div>
+    </AppLayout>
   );
 };
 

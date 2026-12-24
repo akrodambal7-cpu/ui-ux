@@ -4,10 +4,12 @@
  * Route: "/meals/new"
  */
 import { useState, useRef } from 'react';
-import { useToast } from '../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
+import AppLayout from '../components/AppLayout';
 import MealFormFields from '../components/MealFormFields';
+import { useAuth } from '../context/AuthContext';
 import { useMeals } from '../context/MealsContext';
+import { useToast } from '../context/ToastContext';
 import { ArrowLeftIcon, CameraIcon } from '../assets/icons';
 import stickerCamera from '../assets/images/sticker-camera.png';
 import stickerPlus from '../assets/images/sticker-plus.png';
@@ -15,20 +17,17 @@ import '../styles/MealForm.css';
 
 const CreateMeal = () => {
   const navigate = useNavigate();
-  const toast = useToast();
   const fileInputRef = useRef(null);
-  
+  const { profile } = useAuth();
   const { addMeal } = useMeals();
+  const toast = useToast();
 
+  const username = profile?.displayName || 'Utilisateur';
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Plat');
   const [description, setDescription] = useState('');
   const [ingredients, setIngredients] = useState([]);
-  const [quantities, setQuantities] = useState({});
-  const [calories, setCalories] = useState('');
-  const [tags, setTags] = useState([]);
-  const [allergens, setAllergens] = useState([]);
   const [photo, setPhoto] = useState(null);
   const [error, setError] = useState('');
 
@@ -47,26 +46,24 @@ const CreateMeal = () => {
       return;
     }
 
-    addMeal({
-      name: name.trim(),
-      category,
-      subtitle: `${category} maison`,
-      description: description.trim(),
-      ingredients,
-      quantities,
-      tags,
-      allergens,
-      calories: calories === '' ? null : Number(calories),
-      image: photo,
-    });
-    toast.success(`Repas « ${name.trim()} » ajouté.`);
+    addMeal(
+      {
+        name: name.trim(),
+        category,
+        subtitle: `${category} maison`,
+        description: description.trim(),
+        ingredients,
+        image: photo,
+      },
+      username
+    );
+    toast.success(`Repas « ${name.trim()} » ajouté au catalogue !`);
     navigate('/meals');
   };
 
   return (
-    <div className="meal-form-page">
-
-      <main className="meal-form-main">
+    <AppLayout canvasClass="app-canvas--warm">
+      <div className="meal-form-main">
         {/* Left Peach Upload Card */}
         <section className="meal-visual-card meal-visual-card--create">
           <div className="meal-visual-clip" aria-hidden="true">
@@ -133,6 +130,9 @@ const CreateMeal = () => {
             <h1 className="meal-form-title">
               Ajouter un <span>repas</span>
             </h1>
+            <p className="meal-form-sub">
+              Renseignez les détails du plat pour l&apos;ajouter au catalogue.
+            </p>
             <img
               src={stickerPlus}
               alt=""
@@ -153,21 +153,13 @@ const CreateMeal = () => {
             onDescriptionChange={setDescription}
             ingredients={ingredients}
             onIngredientsChange={setIngredients}
-            quantities={quantities}
-            onQuantitiesChange={setQuantities}
-            calories={calories}
-            onCaloriesChange={setCalories}
-            tags={tags}
-            onTagsChange={setTags}
-            allergens={allergens}
-            onAllergensChange={setAllergens}
             onSubmit={handleSubmit}
             submitLabel="Enregistrer le repas"
             error={error}
           />
         </section>
-      </main>
-    </div>
+      </div>
+    </AppLayout>
   );
 };
 

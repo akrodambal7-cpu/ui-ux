@@ -86,7 +86,7 @@
   border-radius: 30px;
   border: none;
   background: var(--color-danger);
-  color: var(--color-white);
+  color: var(--color-on-accent);
   font-size: 15.5px;
   font-weight: var(--fw-semibold);
   display: flex;
