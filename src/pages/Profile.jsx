@@ -4,15 +4,10 @@
  * Route: "/profile"
  */
 import { useState, useEffect } from 'react';
-<<<<<<< HEAD
-import { useAuth } from '../context/AuthContext';
-import { useMeals, WEEK_DAYS } from '../context/MealsContext';
-=======
 import AppLayout from '../components/AppLayout';
 import { useAuth } from '../context/AuthContext';
 import { useMeals, WEEK_DAYS } from '../context/MealsContext';
 import { useToast } from '../context/ToastContext';
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
 import { CheckIcon, UserIcon, MailIcon } from '../assets/icons';
 import stickerChef from '../assets/images/sticker-chef.png';
 import '../styles/Profile.css';
@@ -22,10 +17,7 @@ const DIET_OPTIONS = ['Tout', 'Équilibré', 'Végétarien', 'Traditionnel'];
 const Profile = () => {
   const { user, profile, updateUserProfile } = useAuth();
   const { meals, weekPlan } = useMeals();
-<<<<<<< HEAD
-=======
   const toast = useToast();
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
 
   const [displayName, setDisplayName] = useState(
     profile?.displayName || user?.displayName || ''
@@ -74,39 +66,16 @@ const Profile = () => {
         favoriteCuisine: favoriteCuisine.trim() || 'Cuisine algérienne',
       });
       setSavedMsg('Profil mis à jour et synchronisé sur Firebase ✓');
-<<<<<<< HEAD
-    } catch (err) {
-      setErrorMsg(err.message || 'Impossible de mettre à jour le profil.');
-=======
       toast.success('Profil mis à jour !');
     } catch (err) {
       setErrorMsg(err.message || 'Impossible de mettre à jour le profil.');
       toast.error('Impossible de mettre à jour le profil.');
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
     } finally {
       setSaving(false);
     }
   };
 
   return (
-<<<<<<< HEAD
-    <div className="profile-page">
-
-      <main className="profile-main">
-        {/* Left Orange Summary Card */}
-        <section className="profile-hero-card" aria-label="Résumé du profil">
-          <div className="profile-hero-clip" aria-hidden="true">
-            <div className="profile-hero-deco" />
-          </div>
-
-          <img
-            src={stickerChef}
-            alt=""
-            className="profile-chef-sticker"
-            aria-hidden="true"
-          />
-
-=======
     <AppLayout canvasClass="app-canvas--warm">
       <div className="profile-main">
         {/* Left Orange Summary Card */}
@@ -122,7 +91,6 @@ const Profile = () => {
             aria-hidden="true"
           />
 
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
           <div className="profile-avatar-lg" aria-hidden="true">
             {initial}
           </div>

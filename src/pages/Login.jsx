@@ -4,10 +4,11 @@
  * Pixel-faithful React implementation of 01 Connexion.svg connected to Firebase Auth.
  */
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import RepitoLogo from '../assets/RepitoLogo';
 import Input from '../components/Input';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import {
   MailIcon,
   LockIcon,
@@ -15,39 +16,49 @@ import {
   EyeOffIcon,
   SparkleIcon,
   ArrowUpRightIcon,
+  ArrowLeftIcon,
   CheckIcon,
   UsersIcon,
+  ShieldIcon,
 } from '../assets/icons';
 import couscousImg from '../assets/images/couscous.png';
 import makroudImg from '../assets/images/makroud.png';
 import chorbaImg from '../assets/images/chorba.png';
 import mechouiaImg from '../assets/images/mechouia.png';
 import stickerChef from '../assets/images/sticker-chef.png';
-import stickerRobot from '../assets/images/sticker-robot.png';
 import '../styles/Login.css';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Login = () => {
   const navigate = useNavigate();
-  const { user, login, register, resetPassword } = useAuth();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const { user, isAdmin, login, register, loginAsDemo, resetPassword } = useAuth();
+  const toast = useToast();
 
-  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const expiredFlag =
+    searchParams.get('expired') === '1' || Boolean(location.state?.expired);
+
+  const [mode, setMode] = useState(initialMode); // 'login' | 'register'
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPwd, setShowPwd] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [authError, setAuthError] = useState('');
+  const [authError, setAuthError] = useState(
+    expiredFlag ? 'Votre session a expiré. Veuillez vous reconnecter.' : ''
+  );
   const [infoMsg, setInfoMsg] = useState('');
   const [errors, setErrors] = useState({ fullName: '', email: '', password: '' });
 
   useEffect(() => {
     if (user) {
-      navigate('/home', { replace: true });
+      navigate(isAdmin ? '/admin' : '/home', { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, isAdmin, navigate]);
 
   const validate = () => {
     const next = { fullName: '', email: '', password: '' };
@@ -162,15 +173,9 @@ const Login = () => {
               </span>
               <div className="ai-pill-text">
                 <span className="ai-pill-title">Ce soir : Chorba frik ?</span>
-                <span className="ai-pill-sub">Suggestion de l&apos;IA</span>
+                <span className="ai-pill-sub">Suggestion du jour</span>
               </div>
             </div>
-            <img
-              src={stickerRobot}
-              alt=""
-              className="login-robot-sticker"
-              aria-hidden="true"
-            />
           </div>
 
           <div className="food-plate food-plate--makroud" aria-hidden="true">
@@ -334,6 +339,44 @@ const Login = () => {
                 {mode === 'login' ? 'Créer un compte' : 'Se connecter'}
               </button>
             </p>
+
+            <div className="login-demo-box">
+              <span className="login-demo-label">Accès rapide démo (TP5)</span>
+              <div className="login-demo-actions">
+                <button
+                  type="button"
+                  className="login-demo-btn"
+                  onClick={() => {
+                    loginAsDemo('Membre');
+                    toast.success('Connecté en tant que Membre (Amina Benali)');
+                    navigate('/home');
+                  }}
+                >
+                  <UsersIcon size={15} />
+                  <span>Démo Membre</span>
+                </button>
+                <button
+                  type="button"
+                  className="login-demo-btn login-demo-btn--admin"
+                  onClick={() => {
+                    loginAsDemo('Admin');
+                    toast.success('Connecté en tant que Admin (Chaimaa)');
+                    navigate('/admin');
+                  }}
+                >
+                  <ShieldIcon size={15} />
+                  <span>Démo Admin</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                className="login-back-landing"
+                onClick={() => navigate('/')}
+              >
+                <ArrowLeftIcon size={14} />
+                <span>Retour à la page d&apos;accueil</span>
+              </button>
+            </div>
           </div>
         </section>
       </div>

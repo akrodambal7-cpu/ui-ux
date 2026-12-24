@@ -6,21 +6,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-<<<<<<< HEAD
-import AdminEntityPanel, { ENTITIES } from '../components/AdminEntityPanel';
-import AdminUserForm from '../components/AdminUserForm';
-=======
 import AppLayout from '../components/AppLayout';
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
+import AdminUserForm from '../components/AdminUserForm';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import { useMeals, WEEK_DAYS } from '../context/MealsContext';
 import { useToast } from '../context/ToastContext';
 import { generateRandomEmptySlots } from '../utils/randomMenuGenerator';
 import {
-<<<<<<< HEAD
-=======
   ShieldIcon,
   UsersIcon,
   UtensilsIcon,
@@ -29,7 +22,6 @@ import {
   TagIcon,
   AlertTriangleIcon,
   ActivityIcon,
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
   PlusIcon,
   PencilIcon,
   TrashIcon,
@@ -39,23 +31,6 @@ import {
 } from '../assets/icons';
 import '../styles/Admin.css';
 
-<<<<<<< HEAD
-const SECTION_TITLES = {
-  dashboard: ['Tableau de bord', 'Admin'],
-  users: ['Gestion des', 'utilisateurs'],
-  meals: ['Catalogue des', 'repas'],
-  categories: ['Gestion des', 'catégories'],
-  ingredients: ['Gestion des', 'ingrédients'],
-  tags: ['Gestion des', 'tags'],
-  allergens: ['Gestion des', 'allergènes'],
-};
-
-/** Classe un message en succès / avertissement / erreur pour le toast. */
-const toastTypeOf = (msg) => {
-  if (/^Erreur/i.test(msg)) return 'error';
-  if (/Impossible|existe déjà/i.test(msg)) return 'warning';
-  return 'success';
-=======
 const FALLBACK_USERS = [
   { id: 'u-1', displayName: 'Chaimaa', email: 'chaimaa@repito.dz', diet: 'Équilibré', role: 'Admin', status: 'Actif' },
   { id: 'u-2', displayName: 'Amina Benali', email: 'amina@repito.dz', diet: 'Équilibré', role: 'Membre', status: 'Actif' },
@@ -194,17 +169,11 @@ const TaxonomyCrudSection = ({
       )}
     </section>
   );
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
 };
 
 const Admin = ({ section = 'dashboard' }) => {
   const navigate = useNavigate();
-<<<<<<< HEAD
-  const { user } = useAuth();
-  const toast = useToast();
-=======
   const { user, profile } = useAuth();
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
   const {
     meals,
     weekPlan,
@@ -227,17 +196,11 @@ const Admin = ({ section = 'dashboard' }) => {
   } = useMeals();
   const toast = useToast();
 
-<<<<<<< HEAD
-  const tab = section; // piloté par la route (sidebar Admin)
-  const [userForm, setUserForm] = useState(null); // null | { user: object | null }
-  const [usersList, setUsersList] = useState([]);
-  const setNotice = (msg) => toast.show(msg, toastTypeOf(msg));
-=======
   const [usersList, setUsersList] = useState(FALLBACK_USERS);
   const [userSearch, setUserSearch] = useState('');
+  const [userForm, setUserForm] = useState(null); // null | { user: object | null }
 
   const username = profile?.displayName || 'Admin';
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -290,11 +253,7 @@ const Admin = ({ section = 'dashboard' }) => {
       toast.error('Impossible de supprimer votre propre session active.');
       return;
     }
-<<<<<<< HEAD
     if (!window.confirm(`Supprimer ${u.displayName || u.email} ?`)) return;
-    await deleteDoc(doc(db, 'users', u.id));
-    setNotice(`Utilisateur ${u.displayName || u.email} supprimé de Firestore.`);
-=======
     setUsersList((prev) => prev.filter((x) => x.id !== u.id));
     try {
       await deleteDoc(doc(db, 'users', u.id));
@@ -303,7 +262,6 @@ const Admin = ({ section = 'dashboard' }) => {
     }
     logActivity(username, 'Suppression', `Utilisateur : ${u.displayName || u.email}`);
     toast.warning(`Utilisateur ${u.displayName || u.email} supprimé.`);
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
   };
 
   const handleFillRandom = async () => {
@@ -317,26 +275,17 @@ const Admin = ({ section = 'dashboard' }) => {
     toast.success(`${filledCount} créneau(x) complété(s) automatiquement.`);
   };
 
-<<<<<<< HEAD
-  return (
-    <div className="admin-page">
-=======
   const filteredUsers = usersList.filter(
     (u) =>
       (u.displayName || '').toLowerCase().includes(userSearch.trim().toLowerCase()) ||
       (u.email || '').toLowerCase().includes(userSearch.trim().toLowerCase())
   );
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
 
   return (
     <AppLayout canvasClass="app-canvas--warm">
       <div className="admin-main">
         <header className="admin-header">
           <div>
-<<<<<<< HEAD
-            <h1 className="admin-title">
-              {SECTION_TITLES[tab][0]} <span>{SECTION_TITLES[tab][1]}</span>
-=======
             <div className="admin-kicker">
               <ShieldIcon size={15} />
               <span>Espace Administration · Repito</span>
@@ -377,33 +326,10 @@ const Admin = ({ section = 'dashboard' }) => {
                   Gestion des <span>allergènes</span>
                 </>
               )}
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
             </h1>
           </div>
         </header>
 
-<<<<<<< HEAD
-        {/* KPI Cards */}
-        {tab === 'dashboard' && (
-        <section className="admin-kpi-grid" aria-label="Statistiques globales">
-          <article className="admin-kpi-card admin-kpi-card--orange">
-            <span>Utilisateurs inscrits</span>
-            <strong>{usersList.length}</strong>
-          </article>
-          <article className="admin-kpi-card">
-            <span>Repas dans le catalogue</span>
-            <strong>{meals.length}</strong>
-          </article>
-          <article className="admin-kpi-card">
-            <span>Créneaux planifiés</span>
-            <strong>{plannedCount} / 14</strong>
-          </article>
-          <article className="admin-kpi-card">
-            <span>Base synchronisée</span>
-            <strong>Firestore ✓</strong>
-          </article>
-        </section>
-=======
         {section === 'dashboard' && (
           <>
             <section className="admin-kpi-grid" aria-label="Statistiques globales">
@@ -521,14 +447,21 @@ const Admin = ({ section = 'dashboard' }) => {
               </div>
             </section>
           </>
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
         )}
 
         {section === 'users' && (
           <section className="admin-panel" aria-label="Gestion des utilisateurs">
             <div className="admin-panel-head">
-<<<<<<< HEAD
-              <h2>Gestion des utilisateurs</h2>
+              <h2>Utilisateurs ({filteredUsers.length})</h2>
+              <div className="admin-search-mini">
+                <SearchIcon size={15} />
+                <input
+                  type="search"
+                  placeholder="Filtrer par nom ou e-mail..."
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                />
+              </div>
               <button
                 type="button"
                 className="admin-btn-primary"
@@ -544,24 +477,11 @@ const Admin = ({ section = 'dashboard' }) => {
                 key={userForm.user?.id || 'new'}
                 user={userForm.user}
                 onDone={() => setUserForm(null)}
-                onNotice={setNotice}
+                onNotice={(msg) =>
+                  /^Erreur/i.test(msg) ? toast.error(msg) : toast.success(msg)
+                }
               />
             )}
-
-            {usersList.length === 0 ? (
-              <p className="admin-empty">Aucun utilisateur enregistré pour le moment.</p>
-=======
-              <h2>Utilisateurs ({filteredUsers.length})</h2>
-              <div className="admin-search-mini">
-                <SearchIcon size={15} />
-                <input
-                  type="search"
-                  placeholder="Filtrer par nom ou e-mail..."
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                />
-              </div>
-            </div>
 
             {filteredUsers.length === 0 ? (
               <div className="admin-empty-state">
@@ -574,7 +494,6 @@ const Admin = ({ section = 'dashboard' }) => {
                   Réinitialiser
                 </button>
               </div>
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
             ) : (
               <div className="table-scroll-wrap">
                 <table className="admin-table">
@@ -675,70 +594,9 @@ const Admin = ({ section = 'dashboard' }) => {
               </div>
             </div>
 
-<<<<<<< HEAD
-            <div className="admin-meals-list">
-              {meals.map((meal) => (
-                <div key={meal.id} className="admin-meal-row">
-                  <img src={meal.image} alt={meal.name} className="admin-meal-img" />
-                  <div className="admin-meal-info">
-                    <strong>{meal.name}</strong>
-                    <span>
-                      {meal.category} · {meal.ingredients?.length || 0} ingrédients
-                    </span>
-                  </div>
-                  <div className="admin-row-btns">
-                    <button
-                      type="button"
-                      className="admin-icon-btn"
-                      onClick={() => navigate(`/meals/edit/${meal.id}`)}
-                      aria-label={`Modifier ${meal.name}`}
-                    >
-                      <PencilIcon size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-icon-btn danger"
-                      onClick={async () => {
-                        await deleteMeal(meal.id);
-                        setNotice(`${meal.name} supprimé du catalogue.`);
-                      }}
-                      aria-label={`Supprimer ${meal.name}`}
-                    >
-                      <TrashIcon size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {ENTITIES[tab] && (
-          <AdminEntityPanel key={tab} entity={tab} onNotice={setNotice} />
-        )}
-
-        {/* TAB 3: WEEKLY PLAN MANAGEMENT */}
-        {tab === 'dashboard' && (
-          <section className="admin-panel" aria-label="Gestion du planning">
-            <div className="admin-panel-head">
-              <h2>Supervision du planning hebdomadaire</h2>
-              <div className="admin-panel-actions">
-                <button
-                  type="button"
-                  className="admin-btn-secondary"
-                  onClick={async () => {
-                    await clearWeekPlan();
-                    setNotice('Planning de la semaine vidé.');
-                  }}
-                >
-                  <TrashIcon size={14} />
-                  <span>Vider la semaine</span>
-                </button>
-=======
             {meals.length === 0 ? (
               <div className="admin-empty-state">
                 <p>Aucun repas dans le catalogue.</p>
->>>>>>> 6bac3b62bf2144a353c856a6257d2245537e0046
                 <button
                   type="button"
                   className="admin-btn-primary"
